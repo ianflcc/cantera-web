@@ -115,16 +115,6 @@ a {
   flex-shrink: 0;
 }
 
-.version-pill {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 400;
-  color: var(--text-muted);
-  border: 1px solid var(--border);
-  padding: 2px 7px;
-  border-radius: 999px;
-}
-
 .main-nav {
   display: flex;
   align-items: center;
