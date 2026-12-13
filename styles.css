@@ -892,6 +892,12 @@ h1, h2, h3 {
   color: var(--text-muted);
 }
 
+.footer-brand {
+  gap: 8px;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
 .footer-sep {
   color: var(--text-dim);
 }
