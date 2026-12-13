@@ -6,7 +6,7 @@
   --border-strong: rgba(234, 229, 220, 0.18);
   --text: #eae5dc;
   --text-muted: #969087;
-  --text-dim: #66615a;
+  --text-dim: #88827a;
   --accent: #d97742;
   --accent-hover: #e58855;
   --accent-soft: rgba(217, 119, 66, 0.12);
@@ -25,6 +25,11 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+/* Component display rules must not beat the hidden attribute (locale toggles) */
+[hidden] {
+  display: none !important;
 }
 
 html {
@@ -282,9 +287,9 @@ a {
   .guide-grid { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 620px) {
-  .detail-hero { grid-template-columns: 1fr; }
+  .detail-hero { grid-template-columns: minmax(0, 1fr); }
   .detail-stamp { width: 190px; min-height: 120px; }
-  .detail-section { grid-template-columns: 1fr; gap: 14px; padding-top: 38px; padding-bottom: 44px; }
+  .detail-section { grid-template-columns: minmax(0, 1fr); gap: 14px; padding-top: 38px; padding-bottom: 44px; }
   .detail-facts, .export-cards { grid-template-columns: 1fr; }
   .guide-grid, .about-principles { grid-template-columns: 1fr; }
   .guide-card { min-height: 270px; }
@@ -385,7 +390,7 @@ a {
 
 .hero-grid {
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   gap: 48px;
   align-items: center;
 }
@@ -964,7 +969,7 @@ h1, h2, h3 {
 /* Responsive */
 @media (max-width: 960px) {
   .hero-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 36px;
   }
 
