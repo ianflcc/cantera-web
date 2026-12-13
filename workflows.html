@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Explore the three cantera workflows: convert 3D models, edit builds in the desktop app, or generate worlds with Python." />
+  <title>Workflows — cantera</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body><div class="grain-overlay" aria-hidden="true"></div><div class="grid-backdrop" aria-hidden="true"></div>
+  <header class="site-header"><div class="container header-inner">
+    <a href="./index.html" class="brand"><svg class="brand-mark" viewBox="0 0 32 32" width="24" height="24" aria-hidden="true"><polygon points="16,2.5 28.5,9.7 28.5,22.3 16,29.5 3.5,22.3 3.5,9.7" fill="none" stroke="currentColor" stroke-width="1.8"/><polyline points="3.5,9.7 16,17 28.5,9.7" fill="none" stroke="var(--accent)" stroke-width="1.8"/><line x1="16" y1="17" x2="16" y2="29.5" stroke="currentColor" stroke-width="1.8"/></svg><span class="brand-name">cantera</span><span class="version-pill">v0.1.0</span></a>
+    <nav class="main-nav" aria-label="Main"><a href="./index.html">Overview</a><a href="./workflows.html" class="is-current">Workflows</a><a href="./engine.html">Engine</a><a href="./worlds.html">World export</a><a href="./guides.html">Guides</a><a href="./about.html">About</a></nav>
+    <div class="header-actions"><div class="lang-switch" role="group" aria-label="Language"><button class="lang-btn is-active" data-lang="en" type="button">EN</button><button class="lang-btn" data-lang="es" type="button">ES</button></div><a href="https://github.com/ianflcc/cantera" class="btn btn-ghost btn-sm">GitHub</a></div>
+  </div></header>
+  <main class="detail-main">
+    <section class="detail-hero container"><div class="detail-hero-copy">
+      <span class="section-kicker locale-en">THREE WAYS IN</span><span class="section-kicker locale-es" hidden>TRES FORMAS DE EMPEZAR</span>
+      <h1 class="locale-en">Start with a model.<br><em>Or start from nothing.</em></h1><h1 class="locale-es" hidden>Empieza con un modelo.<br><em>O construye desde cero.</em></h1>
+      <p class="detail-lead locale-en">Cantera connects model conversion, hands-on editing and procedural building through one shared Rust world engine. Pick the workflow that fits the idea in front of you.</p><p class="detail-lead locale-es" hidden>Cantera une la conversión de modelos, la edición manual y la construcción procedural con un mismo motor de mundo en Rust. Elige el flujo que mejor encaje con tu idea.</p>
+    </div><div class="detail-stamp"><span>WORKFLOW INDEX</span><strong>01—03</strong><i>one shared core</i></div></section>
+    <section id="models" class="detail-section container"><div class="detail-number">01 / MESH</div><div class="detail-copy"><h2 class="locale-en">Turn a 3D file into a build.</h2><h2 class="locale-es" hidden>Convierte un archivo 3D en una construcción.</h2><p class="locale-en">Bring in glTF/GLB, OBJ (including its material and texture files) or STL. The CLI samples the mesh into Minecraft blocks, then writes a schematic you can inspect or place with your usual tools.</p><p class="locale-es" hidden>Importa glTF/GLB, OBJ (con sus archivos de materiales y texturas) o STL. La CLI convierte la malla en bloques de Minecraft y crea un schematic para inspeccionarlo o colocarlo con tus herramientas habituales.</p>
+      <div class="detail-facts"><div><span>INPUT</span><b>glTF · GLB · OBJ · STL</b></div><div><span>CONTROL</span><b>height · scale · fill · palette</b></div><div><span>OUTPUT</span><b>.schem · .litematic · world</b></div></div>
+      <pre class="detail-code"><code>cantera convert statue.stl -o statue.schem \
+  --size 200 --fill solid --palette concrete</code></pre>
+    </div></section>
+    <section id="editor" class="detail-section container"><div class="detail-number">02 / DESKTOP</div><div class="detail-copy"><h2 class="locale-en">Shape the result by hand.</h2><h2 class="locale-es" hidden>Retoca el resultado a mano.</h2><p class="locale-en">Open a model, schematic, Litematica file, project or Python build in cantera-gui. Place, paint, erase and select blocks in the 3D viewport, then undo, redo and export when it looks right.</p><p class="locale-es" hidden>Abre un modelo, schematic, archivo Litematica, proyecto o construcción de Python en cantera-gui. Coloca, pinta, borra y selecciona bloques en la vista 3D; después deshaz, rehace y exporta cuando esté listo.</p><ul class="detail-list"><li>Brushes up to 17 × 17 × 17, with axis mirroring</li><li>Live script reload, with hand edits preserved</li><li>Local game textures read from your Minecraft client</li></ul><a class="detail-link" href="./engine.html#reload">See how live reload works <span aria-hidden="true">↗</span></a></div></section>
+    <section id="python" class="detail-section container"><div class="detail-number">03 / PYTHON</div><div class="detail-copy"><h2 class="locale-en">Generate worlds with code.</h2><h2 class="locale-es" hidden>Genera mundos con código.</h2><p class="locale-en">Use cantera-mc to describe whole shapes and operations at once. Python provides the interface; Rust handles the heavy world work. Use templates, terrain and noise tools, inspect the result, then export it.</p><p class="locale-es" hidden>Usa cantera-mc para describir formas y operaciones completas. Python ofrece la interfaz y Rust procesa el mundo. Combina plantillas, terreno y ruido, inspecciona el resultado y expórtalo.</p><pre class="detail-code"><code>import cantera as c
+w = c.World()
+w.box((0, 0, 0), (40, 0, 40), "grass_block")
+w.sphere((20, 12, 20), 10, "stone_bricks")
+print(w.check())
+w.save("build.litematic")</code></pre><a class="detail-link" href="./engine.html#sparse">Understand the world engine <span aria-hidden="true">↗</span></a></div></section>
+    <section class="detail-next container"><span class="section-kicker">NEXT / 02</span><h2 class="locale-en">See what the three workflows share.</h2><h2 class="locale-es" hidden>Descubre qué comparten los tres flujos.</h2><a class="btn btn-primary" href="./engine.html">Explore the architecture ↗</a></section>
+  </main><footer class="site-footer"><div class="container footer-inner"><div class="footer-left"><a class="brand-name" href="./index.html">cantera</a><span class="footer-sep">·</span><span class="footer-note">Open-source Minecraft Java builder in Rust &amp; Python.</span></div><div class="footer-links"><a href="./workflows.html">Workflows</a><a href="./guides.html">Guides</a><a href="./python.html">Python &amp; MCP</a><a href="./formats.html">Formats</a><a href="./worlds.html">World export</a><a href="./about.html">About</a><a href="https://github.com/ianflcc/cantera">GitHub</a></div></div></footer><script src="./app.js"></script>
+</body></html>

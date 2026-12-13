@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>cantera — 3D Models &amp; Python to Minecraft Java</title>
+  <meta
+    name="description"
+    content="Turn glTF/GLB, OBJ, and STL 3D models or Rust-backed Python scripts into Minecraft Java 1.20+ builds (.schem, .litematic)."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,2 29,9.5 29,22.5 16,30 3,22.5 3,9.5' fill='%23131517' stroke='%23D97742' stroke-width='2'/%3E%3Cpolyline points='3,9.5 16,17 29,9.5' fill='none' stroke='%23EAE5DC' stroke-width='1.6'/%3E%3Cline x1='16' y1='17' x2='16' y2='30' stroke='%23EAE5DC' stroke-width='1.6'/%3E%3C/svg%3E"
+  />
+</head>
+<body>
+  <div class="grain-overlay" aria-hidden="true"></div>
+  <div class="grid-backdrop" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand" aria-label="cantera home">
+        <svg class="brand-mark" viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
+          <polygon points="16,2.5 28.5,9.7 28.5,22.3 16,29.5 3.5,22.3 3.5,9.7" fill="none" stroke="currentColor" stroke-width="1.8" />
+          <polyline points="3.5,9.7 16,17 28.5,9.7" fill="none" stroke="var(--accent)" stroke-width="1.8" />
+          <line x1="16" y1="17" x2="16" y2="29.5" stroke="currentColor" stroke-width="1.8" />
+        </svg>
+        <span class="brand-name">cantera</span>
+        <span class="version-pill">v0.1.0</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary">
+        <a href="./workflows.html" data-i18n="nav.pillars">Workflows</a>
+        <a href="./engine.html" data-i18n="nav.showcase">Engine</a>
+        <a href="./worlds.html" data-i18n="nav.worlds">World export</a>
+        <a href="./guides.html" data-i18n="nav.guides">Guides</a>
+        <a href="./about.html" data-i18n="nav.about">About</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn is-active" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="es">ES</button>
+        </div>
+        <a
+          href="https://github.com/ianflcc/cantera"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-ghost btn-sm"
+        >
+          GitHub
+        </a>
+        <a
+          href="https://github.com/ianflcc/cantera/releases"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-primary btn-sm"
+          data-i18n="nav.releases"
+        >
+          Releases
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy reveal" style="--delay: 0ms">
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            <span data-i18n="hero.eyebrow">RUST · MINECRAFT JAVA 1.20+ · MIT / APACHE-2.0</span>
+          </div>
+          <h1 data-i18n="hero.title">
+            Carve 3D models and code into Minecraft worlds.
+          </h1>
+          <p class="hero-lead" data-i18n="hero.lead">
+            Convert glTF/GLB, OBJ, and STL meshes—or generate massive procedural structures from Python and AI agents—and export directly to .schem, .litematic, or Anvil.
+          </p>
+
+          <div class="hero-actions">
+            <a
+              href="https://github.com/ianflcc/cantera/releases"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-primary"
+              data-i18n="hero.ctaPrimary"
+            >
+              Download Releases
+            </a>
+            <a
+              href="https://github.com/ianflcc/cantera"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-secondary"
+              data-i18n="hero.ctaSecondary"
+            >
+              Explore Repository
+            </a>
+          </div>
+
+          <div class="install-chips">
+            <button type="button" class="copy-chip" data-copy="cargo install --path crates/cantera-cli" title="Copy command">
+              <span class="chip-label">CLI</span>
+              <code>cargo install --path crates/cantera-cli</code>
+              <span class="copy-state" data-i18n="common.copy">Copy</span>
+            </button>
+            <button type="button" class="copy-chip" data-copy="pip install cantera-mc" title="Copy command">
+              <span class="chip-label">PY</span>
+              <code>pip install cantera-mc</code>
+              <span class="copy-state" data-i18n="common.copy">Copy</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- INTERACTIVE HERO PREVIEW -->
+        <div class="hero-visual reveal" style="--delay: 120ms">
+          <div class="quarry-panel">
+            <div class="panel-header">
+              <div class="panel-tabs" role="tablist" aria-label="Preview modes">
+                <button type="button" class="panel-tab is-active" data-preview="cli" role="tab" aria-selected="true">CLI</button>
+                <button type="button" class="panel-tab" data-preview="gui" role="tab" aria-selected="false">3D App</button>
+                <button type="button" class="panel-tab" data-preview="py" role="tab" aria-selected="false">Python / MCP</button>
+              </div>
+              <span class="panel-meta">cantera-core</span>
+            </div>
+
+            <!-- Panel 1: CLI -->
+            <div class="panel-body is-active" data-preview-panel="cli">
+              <pre class="terminal-output"><code><span class="t-prompt">$</span> cantera convert house.glb -o house.litematic --height 120
+
+<span class="t-ok">✔</span> house.litematic — <span class="t-num">87×120×64</span>, <span class="t-num">41203</span> blocks
+  Materials: <span class="t-block">white_concrete</span>  12840  <span class="t-muted">(200 stacks + 40)</span>
+             <span class="t-block">oak_planks</span>       8211  <span class="t-muted">(128 stacks + 19)</span>
+             <span class="t-block">stone_bricks</span>     6490  <span class="t-muted">(101 stacks + 26)</span>
+             <span class="t-block">deepslate_tiles</span>  4120  <span class="t-muted">(64 stacks + 24)</span></code></pre>
+              <div class="panel-footnote">
+                <span data-i18n="preview.cliNote">Counts survival stacks of 64 automatically. Never overwrites without --force.</span>
+              </div>
+            </div>
+
+            <!-- Panel 2: 3D App Isometric SVG -->
+            <div class="panel-body" data-preview-panel="gui">
+              <div class="iso-stage">
+                <svg class="iso-svg" viewBox="0 0 360 220" role="img" aria-label="Isometric voxel conversion diagram">
+                  <!-- Subtle base grid -->
+                  <g stroke="rgba(234,229,220,0.08)" stroke-width="1">
+                    <line x1="60" y1="150" x2="180" y2="210" />
+                    <line x1="100" y1="130" x2="220" y2="190" />
+                    <line x1="140" y1="110" x2="260" y2="170" />
+                    <line x1="180" y1="90" x2="300" y2="150" />
+                    <line x1="300" y1="150" x2="180" y2="210" />
+                    <line x1="260" y1="130" x2="140" y2="190" />
+                    <line x1="220" y1="110" x2="100" y2="170" />
+                    <line x1="180" y1="90" x2="60" y2="150" />
+                  </g>
+
+                  <!-- Left: Wireframe Mesh -->
+                  <g transform="translate(88, 108)" stroke="rgba(234,229,220,0.45)" stroke-width="1.1" fill="rgba(234,229,220,0.03)">
+                    <polygon points="0,-48 38,-26 38,22 0,44 -38,22 -38,-26" />
+                    <polyline points="-38,-26 0,-4 38,-26" fill="none" />
+                    <line x1="0" y1="-4" x2="0" y2="44" />
+                    <line x1="0" y1="-48" x2="0" y2="-4" stroke-dasharray="3 3" />
+                    <line x1="-38" y1="22" x2="38" y2="-26" stroke="rgba(217,119,66,0.45)" stroke-dasharray="2 2" />
+                  </g>
+
+                  <!-- Arrow -->
+                  <g transform="translate(168, 108)">
+                    <line x1="-14" y1="0" x2="14" y2="0" stroke="var(--accent)" stroke-width="1.5" />
+                    <polyline points="8,-5 14,0 8,5" fill="none" stroke="var(--accent)" stroke-width="1.5" />
+                  </g>
+
+                  <!-- Right: Voxel Stack -->
+                  <g transform="translate(256, 114)">
+                    <!-- Base block -->
+                    <polygon points="0,-16 28,0 0,16 -28,0" fill="#4e545c" stroke="#131517" stroke-width="1" />
+                    <polygon points="-28,0 0,16 0,40 -28,24" fill="#3a3f46" stroke="#131517" stroke-width="1" />
+                    <polygon points="28,0 0,16 0,40 28,24" fill="#2c3036" stroke="#131517" stroke-width="1" />
+                    <!-- Mid block -->
+                    <g transform="translate(0, -24)">
+                      <polygon points="0,-16 28,0 0,16 -28,0" fill="#EAE5DC" stroke="#131517" stroke-width="1" />
+                      <polygon points="-28,0 0,16 0,40 -28,24" fill="#C9C2B6" stroke="#131517" stroke-width="1" />
+                      <polygon points="28,0 0,16 0,40 28,24" fill="#9E978B" stroke="#131517" stroke-width="1" />
+                    </g>
+                    <!-- Top accent block -->
+                    <g transform="translate(0, -48)">
+                      <polygon points="0,-14 22,-2 0,10 -22,-2" fill="#E59560" stroke="#131517" stroke-width="1" />
+                      <polygon points="-22,-2 0,10 0,30 -22,18" fill="#D97742" stroke="#131517" stroke-width="1" />
+                      <polygon points="22,-2 0,10 0,30 22,18" fill="#A65328" stroke="#131517" stroke-width="1" />
+                    </g>
+                  </g>
+                </svg>
+                <div class="swatch-row">
+                  <span class="swatch"><i style="background:#EAE5DC"></i>white_concrete</span>
+                  <span class="swatch"><i style="background:#D97742"></i>terracotta</span>
+                  <span class="swatch"><i style="background:#4e545c"></i>stone_bricks</span>
+                </div>
+              </div>
+              <div class="panel-footnote">
+                <span data-i18n="preview.guiNote">wgpu 3D preview, 17×17×17 brush, X/Y/Z mirror, and real textures from your client jar.</span>
+              </div>
+            </div>
+
+            <!-- Panel 3: Python / MCP -->
+            <div class="panel-body" data-preview-panel="py">
+              <pre class="terminal-output"><code><span class="t-kw">import</span> cantera <span class="t-kw">as</span> c
+
+w = c.World()
+w.box((<span class="t-num">0</span>, <span class="t-num">0</span>, <span class="t-num">0</span>), (<span class="t-num">40</span>, <span class="t-num">0</span>, <span class="t-num">40</span>), <span class="t-str">"grass_block"</span>)
+w.sphere((<span class="t-num">20</span>, <span class="t-num">12</span>, <span class="t-num">20</span>), <span class="t-num">10</span>, c.mix({<span class="t-str">"stone_bricks"</span>: <span class="t-num">6</span>, <span class="t-str">"mossy_stone_bricks"</span>: <span class="t-num">2</span>}, seed=<span class="t-num">1</span>))
+<span class="t-kw">print</span>(w.check())        <span class="t-muted"># unsupported, floating, loose_fluid...</span>
+w.render(<span class="t-str">"look.png"</span>)    <span class="t-muted"># headless isometric / slice view</span>
+w.save(<span class="t-str">"castle.litematic"</span>)</code></pre>
+              <div class="panel-footnote">
+                <span data-i18n="preview.pyNote">Rust-backed sparse 16³ sections. Releases the GIL and runs in parallel.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- THREE WAYS TO BUILD -->
+    <section id="pillars" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker" data-i18n="pillars.kicker">THREE ENTRY POINTS</span>
+          <h2 data-i18n="pillars.title">One engine, three ways to build.</h2>
+          <p data-i18n="pillars.subtitle">
+            Whether you start from an existing 3D mesh, sculpt interactively, or script entire landscapes with an AI agent, everything shares the same Rust core.
+          </p>
+        </div>
+
+        <div class="pillars-grid">
+          <article class="pillar-card">
+            <div class="pillar-index">01 / CLI</div>
+            <h3 data-i18n="pillars.cliTitle">Fast 3D Model Converter</h3>
+            <p data-i18n="pillars.cliDesc">
+              Convert glTF/GLB, OBJ (with .mtl and textures), and STL meshes into .schem or .litematic. Control height, scale, hollow or solid fill, and block palettes from the terminal.
+            </p>
+            <ul class="pillar-list">
+              <li data-i18n="pillars.cliItem1">Built-in presets: survival, concrete, terracotta, wool</li>
+              <li data-i18n="pillars.cliItem2">Custom .txt palettes and resource-pack color tables</li>
+              <li data-i18n="pillars.cliItem3">Target any Minecraft Java version (1.20+)</li>
+            </ul>
+            <a class="detail-link" href="./workflows.html#models" data-i18n="pages.learnMore">Explore this workflow <span aria-hidden="true">↗</span></a>
+          </article>
+
+          <article class="pillar-card">
+            <div class="pillar-index">02 / DESKTOP</div>
+            <h3 data-i18n="pillars.guiTitle">cantera-gui 3D Editor</h3>
+            <p data-i18n="pillars.guiDesc">
+              Inspect and refine builds in real time before exporting. Open 3D models, existing .schem/.litematic files, or saved .cantera projects with a GPU-accelerated wgpu viewport.
+            </p>
+            <ul class="pillar-list">
+              <li data-i18n="pillars.guiItem1">Place, Remove, Paint, Eyedropper, and Box Select tools</li>
+              <li data-i18n="pillars.guiItem2">Brushes up to 17×17×17 with X/Y/Z mirror &amp; undo/redo</li>
+              <li data-i18n="pillars.guiItem3">Reads real textures directly from your local game jar</li>
+            </ul>
+            <a class="detail-link" href="./workflows.html#editor" data-i18n="pages.learnMore">Explore this workflow <span aria-hidden="true">↗</span></a>
+          </article>
+
+          <article class="pillar-card">
+            <div class="pillar-index">03 / PYTHON &amp; AI</div>
+            <h3 data-i18n="pillars.pyTitle">cantera-py &amp; MCP Server</h3>
+            <p data-i18n="pillars.pyDesc">
+              High-throughput Python API (cantera-mc) backed by cantera-world. Build with whole-shape primitives, numpy terrain/noise, rotated templates, and an autonomous agent loop.
+            </p>
+            <ul class="pillar-list">
+              <li data-i18n="pillars.pyItem1">2000×2000 terrain (259M blocks) in 29.5 MB under 1s</li>
+              <li data-i18n="pillars.pyItem2">Headless render(), check(), describe(), fingerprint()</li>
+              <li data-i18n="pillars.pyItem3">Built-in stdio MCP server (python -m cantera.mcp)</li>
+            </ul>
+            <a class="detail-link" href="./workflows.html#python" data-i18n="pages.learnMore">Explore this workflow <span aria-hidden="true">↗</span></a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ARCHITECTURE & CODE SHOWCASE -->
+    <section id="showcase" class="section section-bordered">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker" data-i18n="showcase.kicker">TECHNICAL DEPTH</span>
+          <h2 data-i18n="showcase.title">Built for scale, precision, and verification.</h2>
+        </div>
+
+        <div class="showcase-shell">
+          <div class="showcase-nav" role="tablist" aria-label="Technical examples">
+            <button type="button" class="showcase-tab is-active" data-tab="mesh" role="tab" aria-selected="true">
+              <span class="tab-title" data-i18n="showcase.tabMesh">Mesh → Schematic</span>
+              <span class="tab-sub" data-i18n="showcase.tabMeshSub">CLI options &amp; custom palettes</span>
+            </button>
+            <button type="button" class="showcase-tab" data-tab="terrain" role="tab" aria-selected="false">
+              <span class="tab-title" data-i18n="showcase.tabTerrain">Sparse World &amp; Terrain</span>
+              <span class="tab-sub" data-i18n="showcase.tabTerrainSub">16³ sections + numpy noise</span>
+            </button>
+            <button type="button" class="showcase-tab" data-tab="agent" role="tab" aria-selected="false">
+              <span class="tab-title" data-i18n="showcase.tabAgent">Agent Verification Loop</span>
+              <span class="tab-sub" data-i18n="showcase.tabAgentSub">build → render → check → fix</span>
+            </button>
+          </div>
+
+          <div class="showcase-content">
+            <!-- Tab 1: Mesh -->
+            <div class="showcase-pane is-active" data-pane="mesh">
+              <div class="code-header">
+                <span>terminal — cantera convert</span>
+                <button type="button" class="copy-btn" data-copy-target="code-mesh" data-i18n="common.copy">Copy</button>
+              </div>
+              <pre id="code-mesh"><code># Statue, 200 blocks on its longest side, solid interior, concrete palette
+cantera convert statue.stl -o statue.schem --size 200 --fill solid --palette concrete
+
+# Inspect built-in palettes or use your own resource pack colors
+cantera palettes
+cantera colors build \
+  --jar ~/.minecraft/versions/1.21.4/1.21.4.jar \
+  --resource-pack mypack.zip \
+  -o my-colors.json</code></pre>
+              <p class="pane-note" data-i18n="showcase.meshNote">
+                Only block IDs and measured color values are stored in the repository; no Mojang assets are distributed. Supports .schem (WorldEdit) and .litematic (Litematica).
+              </p>
+            </div>
+
+            <!-- Tab 2: Terrain -->
+            <div class="showcase-pane" data-pane="terrain">
+              <div class="code-header">
+                <span>landscape.py — cantera-mc + numpy</span>
+                <button type="button" class="copy-btn" data-copy-target="code-terrain" data-i18n="common.copy">Copy</button>
+              </div>
+              <pre id="code-terrain"><code>import numpy as np
+import cantera as c
+
+h = c.noise.heightmap(2000, seed=7)                 # int32 [x][z] heights
+river = c.noise.rivers(2000, seed=7)                # bool mask
+w = c.World()
+w.terrain(np.where(river, 60, h), top="grass_block", fill="dirt", deep="stone")
+w.fill_air(((0, 61, 0), (1999, 62, 1999)), "water")
+w.paste_many(tree, w.scatter(12, seed=1), rotate="random")</code></pre>
+              <p class="pane-note" data-i18n="showcase.terrainNote">
+                World stores blocks sparsely in 16³ paletted sections—empty space costs zero memory and solid sections cost a few bytes. Templates rotate block states automatically on paste.
+              </p>
+            </div>
+
+            <!-- Tab 3: Agent -->
+            <div class="showcase-pane" data-pane="agent">
+              <div class="code-header">
+                <span>agent_loop.py — validation &amp; MCP</span>
+                <button type="button" class="copy-btn" data-copy-target="code-agent" data-i18n="common.copy">Copy</button>
+              </div>
+              <pre id="code-agent"><code># Validate structural &amp; game rules before exporting
+report = w.check()
+# Catches: unsupported (torches/doors/rails), broken_door,
+# broken_bed, loose_fluid, floating islands, too_new blocks
+
+print(w.describe())   # size, main blocks and layers as text
+w.fingerprint()       # deterministic hash across processes
+
+# Run as an MCP server for AI coding agents:
+# python -m cantera.mcp</code></pre>
+              <p class="pane-note" data-i18n="showcase.agentNote">
+                Includes cantera.guide() and the skills/cantera-build skill so AI agents can build, render views, inspect check() issues, and fix builds autonomously.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TECHNICAL GUARANTEES -->
+    <section id="specs" class="section">
+      <div class="container">
+        <div class="specs-grid">
+          <div class="spec-item">
+            <span class="spec-label" data-i18n="specs.l1">STORAGE MODEL</span>
+            <strong class="spec-value">16³ Sparse Sections</strong>
+            <p data-i18n="specs.d1">Empty air costs nothing; solid sections compress to a few bytes.</p>
+          </div>
+          <div class="spec-item">
+            <span class="spec-label" data-i18n="specs.l2">GAME ASSETS</span>
+            <strong class="spec-value" data-i18n="specs.v2">Zero Mojang Files</strong>
+            <p data-i18n="specs.d2">Reads textures and block states from your local client jar.</p>
+          </div>
+          <div class="spec-item">
+            <span class="spec-label" data-i18n="specs.l3">COMPATIBILITY</span>
+            <strong class="spec-value">Java 1.20+</strong>
+            <p data-i18n="specs.d3">Exports .schem (WorldEdit), .litematic (Litematica), and Anvil.</p>
+          </div>
+          <div class="spec-item">
+            <span class="spec-label" data-i18n="specs.l4">LICENSE</span>
+            <strong class="spec-value">MIT / Apache-2.0</strong>
+            <p data-i18n="specs.d4">Dual-licensed open source written in Rust 2021.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <span class="brand-name">cantera</span>
+        <span class="footer-sep">·</span>
+        <span class="footer-note" data-i18n="footer.note">Open-source Minecraft Java 1.20+ builder in Rust &amp; Python.</span>
+      </div>
+      <div class="footer-links">
+        <a href="./guides.html" data-i18n="nav.guides">Guides</a>
+        <a href="./python.html">Python &amp; MCP</a>
+        <a href="./formats.html">Formats</a>
+        <a href="./about.html" data-i18n="nav.about">About</a>
+        <a href="./worlds.html" data-i18n="nav.worlds">World export</a>
+        <a href="https://github.com/ianflcc/cantera" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/ianflcc/cantera/releases" target="_blank" rel="noopener noreferrer" data-i18n="nav.releases">Releases</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
