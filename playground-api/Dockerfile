@@ -20,5 +20,5 @@ COPY --chown=app:app app ./app
 COPY --chown=app:app tests ./tests
 COPY --chown=app:app pytest.ini .
 USER app
-EXPOSE 7860
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "7860"]
+EXPOSE 10000
+CMD uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-7860}

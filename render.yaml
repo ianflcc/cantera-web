@@ -1,0 +1,15 @@
+# Render Blueprint: free Docker web service for the playground API.
+# OPENROUTER_API_KEY is entered in the Render dashboard (sync: false), never in git.
+services:
+  - type: web
+    name: cantera-playground
+    runtime: docker
+    plan: free
+    dockerfilePath: ./playground-api/Dockerfile
+    dockerContext: ./playground-api
+    healthCheckPath: /health
+    envVars:
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: PLAYGROUND_MODEL
+        value: nvidia/nemotron-3-ultra-550b-a55b:free
