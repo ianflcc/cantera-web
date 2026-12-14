@@ -1,0 +1,91 @@
+"""Subprocess entry point: python -I runner.py <code_file> <out_dir>
+
+Runs one generated script, then writes renders, exports and result.json into
+out_dir. Failures exit non-zero with a short reason on stderr. Imports only the
+stdlib and cantera so it works under `-I` from any directory.
+"""
+import json
+import shutil
+import sys
+import traceback
+from pathlib import Path
+
+MAX_BLOCKS = 1_000_000
+VIEWS = ("iso", "side", "top")
+RENDER_SIZE = (640, 480)
+
+
+def fail(msg: str) -> None:
+    print(msg, file=sys.stderr)
+    sys.exit(1)
+
+
+def block_network() -> None:
+    import socket
+
+    def blocked(*_a, **_k):
+        raise OSError("Network access is blocked in the sandbox")
+
+    socket.socket = blocked
+    socket.create_connection = blocked
+    socket.getaddrinfo = blocked
+
+
+def limit_memory() -> None:
+    try:
+        import resource
+    except ImportError:  # Windows
+        return
+    two_gb = 2 * 1024**3
+    resource.setrlimit(resource.RLIMIT_AS, (two_gb, two_gb))
+
+
+def run_script(code: str, filename: str):
+    import cantera
+
+    scope = {"__name__": "__build__", "c": cantera}
+    try:
+        exec(compile(code, filename, "exec"), scope)
+    except Exception as e:
+        line = next((f.lineno for f in reversed(traceback.extract_tb(e.__traceback__)) if f.filename == filename), None)
+        where = f" (line {line})" if line else ""
+        fail(f"{type(e).__name__}: {e}{where}")
+    w = scope.get("w")
+    if w is None or not hasattr(w, "stats"):
+        fail("`w` is not a cantera World")
+    return w
+
+
+def main() -> None:
+    code_file, out_dir = Path(sys.argv[1]), Path(sys.argv[2])
+    code = code_file.read_text(encoding="utf-8")
+    block_network()
+    limit_memory()
+    w = run_script(code, "<build>")
+
+    stats = w.stats()
+    if stats.blocks == 0:
+        fail("The world is empty: the script placed no blocks")
+    if stats.blocks > MAX_BLOCKS:
+        fail(f"Build too large: {stats.blocks} blocks (max {MAX_BLOCKS}). Make it smaller")
+
+    size = stats.bounds.size
+    issues = [str(i) for i in w.check().issues]
+    for view in VIEWS:
+        w.render(str(out_dir / f"{view}.png"), view=view, size=RENDER_SIZE)
+    w.save(str(out_dir / "build.schem"))
+    w.save(str(out_dir / "build.litematic"))
+    if code_file.resolve() != (out_dir / "build.py").resolve():
+        shutil.copyfile(code_file, out_dir / "build.py")
+
+    result = {
+        "dims": [size.x, size.y, size.z],
+        "blocks": stats.blocks,
+        "materials": [[n.removeprefix("minecraft:"), k] for n, k in w.materials()],
+        "issues": issues,
+    }
+    (out_dir / "result.json").write_text(json.dumps(result), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

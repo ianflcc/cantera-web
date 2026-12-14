@@ -55,3 +55,76 @@ def _assigns_w(node: ast.stmt) -> bool:
     elif isinstance(node, (ast.AnnAssign, ast.AugAssign)):
         targets = [node.target]
     return any(isinstance(t, ast.Name) and t.id == "w" for t in targets)
+
+
+# --- execution -------------------------------------------------------------
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import uuid
+from dataclasses import dataclass
+from pathlib import Path
+
+TIMEOUT_S = 20
+RUNNER = Path(__file__).with_name("runner.py")
+FILE_NAMES = ("iso.png", "side.png", "top.png", "build.schem", "build.litematic", "build.py")
+
+
+class BuildError(Exception):
+    """The build failed; the message is safe to show the LLM and the user."""
+
+
+@dataclass
+class BuildResult:
+    dims: tuple[int, int, int]
+    blocks: int
+    materials: list[tuple[str, int]]
+    issues: list[str]
+    files: dict[str, Path]
+
+
+def _child_env() -> dict[str, str]:
+    """Nothing from the parent env except what Windows needs to start Python."""
+    return {k: os.environ[k] for k in ("SYSTEMROOT", "TEMP", "TMP") if k in os.environ}
+
+
+def run_build(code: str, out_dir: Path, *, _validate: bool = True) -> BuildResult:
+    """Validate and run `code`; on success the artifacts replace those in out_dir."""
+    if _validate:
+        try:
+            validate_code(code)
+        except CodeRejected as e:
+            raise BuildError(str(e)) from None
+
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix=f".build-{uuid.uuid4().hex[:8]}-", dir=out_dir))
+    try:
+        script = work / "build.py"
+        script.write_text(code, encoding="utf-8")
+        try:
+            proc = subprocess.run(
+                [sys.executable, "-I", str(RUNNER), str(script), str(work)],
+                env=_child_env(), cwd=work, timeout=TIMEOUT_S,
+                capture_output=True, text=True,
+            )
+        except subprocess.TimeoutExpired:
+            raise BuildError(f"The script took longer than {TIMEOUT_S} seconds and was stopped") from None
+        if proc.returncode != 0:
+            reason = (proc.stderr or "").strip().splitlines()
+            raise BuildError("\n".join(reason[-5:])[:1500] or "The build crashed")
+
+        data = json.loads((work / "result.json").read_text(encoding="utf-8"))
+        for name in FILE_NAMES:
+            os.replace(work / name, out_dir / name)
+        return BuildResult(
+            dims=tuple(data["dims"]), blocks=data["blocks"],
+            materials=[tuple(m) for m in data["materials"]], issues=data["issues"],
+            files={n: out_dir / n for n in FILE_NAMES},
+        )
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
