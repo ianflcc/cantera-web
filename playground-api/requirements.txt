@@ -1,7 +1,8 @@
+# cantera-mc is not on PyPI yet: the Dockerfile builds its wheel from source.
+# Once published, add `cantera-mc` here and drop the builder stage.
 fastapi
 uvicorn
 anthropic
 numpy
-cantera-mc
 pytest
 httpx
