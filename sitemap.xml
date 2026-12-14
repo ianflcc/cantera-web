@@ -2,6 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://cantera.cc/</loc></url>
   <url><loc>https://cantera.cc/quickstart</loc></url>
+  <url><loc>https://cantera.cc/playground</loc></url>
   <url><loc>https://cantera.cc/workflows</loc></url>
   <url><loc>https://cantera.cc/engine</loc></url>
   <url><loc>https://cantera.cc/worlds</loc></url>

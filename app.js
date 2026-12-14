@@ -10,6 +10,7 @@ const TRANSLATIONS = {
     "nav.formats": "Formats",
     "nav.python": "Python & MCP",
     "nav.quickstart": "Get started",
+    "nav.playground": "Playground",
     "nav.cli": "CLI reference",
     "nav.editor": "Desktop editor",
     "nav.faq": "FAQ",
@@ -94,6 +95,7 @@ const TRANSLATIONS = {
     "nav.formats": "Formatos",
     "nav.python": "Python y MCP",
     "nav.quickstart": "Empezar",
+    "nav.playground": "Playground",
     "nav.cli": "Referencia CLI",
     "nav.editor": "Editor de escritorio",
     "nav.faq": "Preguntas",
@@ -188,6 +190,7 @@ function applyLanguage(lang) {
     "./formats.html": "nav.formats",
     "./python.html": "nav.python",
     "./quickstart.html": "nav.quickstart",
+    "./playground.html": "nav.playground",
     "./cli.html": "nav.cli",
     "./editor.html": "nav.editor",
     "./faq.html": "nav.faq"

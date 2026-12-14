@@ -87,6 +87,19 @@
 /faq.xhtml /faq 301
 /faq/index /faq 301
 /faq/index.html /faq 301
+/playground.htm /playground 301
+/playground.php /playground 301
+/playground.asp /playground 301
+/playground.aspx /playground 301
+/playground.shtml /playground 301
+/playground.xhtml /playground 301
+/playground/index /playground 301
+/playground/index.html /playground 301
+/chat /playground 301
+/agent /playground 301
+
+# Never serve the backend source (Pages cannot return 404 from _redirects; this shows the 404 page)
+/playground-api/* /404.html 200
 
 # Home variants
 /index / 301
