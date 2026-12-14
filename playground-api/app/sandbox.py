@@ -105,7 +105,8 @@ def run_build(code: str, out_dir: Path, *, _validate: bool = True) -> BuildResul
     work = Path(tempfile.mkdtemp(prefix=f".build-{uuid.uuid4().hex[:8]}-", dir=out_dir))
     try:
         script = work / "build.py"
-        script.write_text(code, encoding="utf-8")
+        script.write_text(code, encoding="utf-8", newline="
+")
         try:
             proc = subprocess.run(
                 [sys.executable, "-I", str(RUNNER), str(script), str(work)],
