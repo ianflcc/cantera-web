@@ -10,18 +10,18 @@ pinned: false
 
 # cantera playground API
 
-FastAPI service behind `https://cantera.cc/playground`. `POST /chat` asks Claude for a
+FastAPI service behind `https://cantera.cc/playground`. `POST /chat` asks a free OpenRouter model for a
 cantera script, runs it in a locked-down subprocess and returns renders, stats and
 `.schem` / `.litematic` / `.py` downloads.
 
-Secret required: `ANTHROPIC_API_KEY` (Space settings → Secrets).
+Secret required: `OPENROUTER_API_KEY` (Space settings → Secrets). Optional variable: `PLAYGROUND_MODEL` (default `nvidia/nemotron-3-ultra-550b-a55b:free`).
 
 ## Local
 
 ```
 pip install -r requirements.txt   # plus a cantera-mc wheel
 pytest
-ANTHROPIC_API_KEY=... uvicorn app.main:app --port 8000
+OPENROUTER_API_KEY=... uvicorn app.main:app --port 8000
 ```
 
-Limits: 30 messages per IP per day, 20 s and 1,000,000 blocks per build, 1 h sessions.
+Limits: 30 messages per IP per day, 20 s and 1,000,000 blocks per build, 1 h sessions, one model call at a time (FIFO queue, 5 waiting max).

@@ -121,3 +121,49 @@ def test_cors_header_for_cantera_cc(tmp_path):
     assert r.headers["access-control-allow-origin"] == "https://cantera.cc"
     assert c.get("/health", headers={"Origin": "http://localhost:8123"}).headers["access-control-allow-origin"] == "http://localhost:8123"
     assert "access-control-allow-origin" not in c.get("/health", headers={"Origin": "https://evil.example"}).headers
+
+
+def test_llm_calls_are_serialized_across_sessions(tmp_path):
+    active, peak = [0], [0]
+    lock = threading.Lock()
+
+    def complete(system, messages):
+        with lock:
+            active[0] += 1
+            peak[0] = max(peak[0], active[0])
+        time.sleep(0.2)
+        with lock:
+            active[0] -= 1
+        return f"ok\n```python\n{GOOD}\n```"
+
+    c = TestClient(create_app(complete=complete, store_root=tmp_path))
+    codes = []
+    ts = [threading.Thread(target=lambda: codes.append(chat(c).status_code)) for _ in range(3)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    assert codes == [200, 200, 200] and peak[0] == 1
+
+
+def test_full_queue_is_503_and_skips_llm(tmp_path):
+    started = threading.Event()
+    release = threading.Event()
+    calls = []
+
+    def complete(system, messages):
+        calls.append(1)
+        started.set()
+        release.wait(5)
+        return f"ok\n```python\n{GOOD}\n```"
+
+    c = TestClient(create_app(complete=complete, store_root=tmp_path, max_queue=1))
+    first = threading.Thread(target=lambda: chat(c))
+    first.start()
+    started.wait(5)
+    second = threading.Thread(target=lambda: chat(c))  # takes the one waiting spot
+    second.start()
+    time.sleep(0.2)
+    r = chat(c)
+    assert r.status_code == 503 and "ocupado" in r.json()["detail"]
+    release.set()
+    first.join(); second.join()
+    assert len(calls) == 2

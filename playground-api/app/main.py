@@ -12,6 +12,7 @@ from pydantic import BaseModel
 
 from app.agent import LLMUnavailable, default_complete, run_turn
 from app.limits import DailyLimit
+from app.queue import QueueFull, TurnQueue
 from app.sandbox import BuildError
 from app.sessions import SessionStore
 
@@ -21,6 +22,7 @@ EXPORTS = {"schem": "build.schem", "litematic": "build.litematic", "py": "build.
 KNOWN_FILES = {**{v: "image/png" for v in RENDERS.values()},
                **{v: "application/octet-stream" for v in EXPORTS.values()}}
 SESSION_ID = re.compile(r"^[0-9a-f]{32}$")
+BUSY = "El playground está ocupado, intenta en un minuto"
 UNAVAILABLE = "El agente no está disponible, intenta en un momento"
 
 
@@ -37,10 +39,11 @@ def client_ip(request: Request) -> str:
 
 
 def create_app(complete: Optional[Callable] = None, now: Callable[[], float] = time.time,
-               store_root=None, max_per_day: int = 30) -> FastAPI:
+               store_root=None, max_per_day: int = 30, max_queue: int = 5) -> FastAPI:
     complete = complete or default_complete()
     store = SessionStore(now=now, root=store_root)
     limit = DailyLimit(max_per_day, now=now)
+    queue = TurnQueue(max_queue)
 
     app = FastAPI(title="cantera playground")
     app.state.store = store
@@ -69,7 +72,10 @@ def create_app(complete: Optional[Callable] = None, now: Callable[[], float] = t
             raise HTTPException(429, "Alcanzaste el límite de mensajes de hoy, vuelve mañana")
         session = store.get_or_create(req.session_id)
         try:
-            turn = run_turn(session, message, session.dir, complete)
+            with queue.slot():
+                turn = run_turn(session, message, session.dir, complete)
+        except QueueFull:
+            raise HTTPException(503, BUSY) from None
         except LLMUnavailable as e:
             logging.getLogger("uvicorn.error").warning("LLM unavailable: %s", e)
             raise HTTPException(503, UNAVAILABLE) from None

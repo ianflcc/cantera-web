@@ -53,10 +53,10 @@ def test_timeout_kills_infinite_loop(tmp_path, monkeypatch):
 
 
 def test_key_not_visible(tmp_path, monkeypatch):
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "secret")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "secret")
     with pytest.raises(BuildError):
         run_build("import os\nimport cantera as c\nw = c.World()\nw.set((0,0,0),'stone')", tmp_path)
-    assert "ANTHROPIC_API_KEY" not in sandbox._child_env()
+    assert "OPENROUTER_API_KEY" not in sandbox._child_env()
 
 
 def test_socket_blocked(tmp_path):

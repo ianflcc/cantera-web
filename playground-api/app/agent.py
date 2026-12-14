@@ -9,7 +9,7 @@ import cantera
 from app.sandbox import BuildError, BuildResult, run_build
 from app.sessions import Session
 
-MODEL = "claude-sonnet-5-5"
+MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free"
 MAX_TOKENS = 4000
 MAX_RETRIES = 2
 HISTORY_KEEP = 8  # messages kept per session (4 exchanges)
@@ -97,29 +97,13 @@ def run_turn(session: Session, message: str, out_dir: Path,
         raise error
 
 
-def anthropic_complete(api_key: str) -> Callable[[str, list], str]:
-    """The real `complete`, backed by the Anthropic API."""
-    import anthropic
-
-    client = anthropic.Anthropic(api_key=api_key, max_retries=1, timeout=60) if api_key else None
-
-    def complete(system: str, messages: list) -> str:
-        if client is None:
-            raise LLMUnavailable("ANTHROPIC_API_KEY is not set")
-        try:
-            r = client.messages.create(model=MODEL, max_tokens=MAX_TOKENS, system=system, messages=messages)
-        except anthropic.APIError as e:
-            raise LLMUnavailable(str(e)) from None
-        return "".join(b.text for b in r.content if b.type == "text")
-
-    return complete
-
-
 def openrouter_complete(api_key: str, model: str, transport=None) -> Callable[[str, list], str]:
     """`complete` backed by OpenRouter (OpenAI-style API), for testing with free models."""
     import httpx
 
     def complete(system: str, messages: list) -> str:
+        if not api_key:
+            raise LLMUnavailable("OPENROUTER_API_KEY is not set")
         try:
             with httpx.Client(transport=transport, timeout=120) as client:
                 r = client.post(
@@ -137,10 +121,8 @@ def openrouter_complete(api_key: str, model: str, transport=None) -> Callable[[s
 
 
 def default_complete() -> Callable[[str, list], str]:
-    """OpenRouter when OPENROUTER_API_KEY is set (model: PLAYGROUND_MODEL), else Anthropic."""
+    """OpenRouter, key from OPENROUTER_API_KEY, model from PLAYGROUND_MODEL (free Nemotron by default)."""
     import os
 
-    if os.environ.get("OPENROUTER_API_KEY"):
-        model = os.environ.get("PLAYGROUND_MODEL", "nvidia/nemotron-3-ultra-550b-a55b:free")
-        return openrouter_complete(os.environ["OPENROUTER_API_KEY"], model)
-    return anthropic_complete(os.environ.get("ANTHROPIC_API_KEY", ""))
+    model = os.environ.get("PLAYGROUND_MODEL", MODEL)
+    return openrouter_complete(os.environ.get("OPENROUTER_API_KEY", ""), model)

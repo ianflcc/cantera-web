@@ -2,7 +2,6 @@
 # Once published, add `cantera-mc` here and drop the builder stage.
 fastapi
 uvicorn
-anthropic
 numpy
 pytest
 httpx
