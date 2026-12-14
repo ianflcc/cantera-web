@@ -1,4 +1,5 @@
 """HTTP API: POST /chat, GET /files/{session_id}/{name}, GET /health."""
+import logging
 import os
 import re
 import time
@@ -69,7 +70,8 @@ def create_app(complete: Optional[Callable] = None, now: Callable[[], float] = t
         session = store.get_or_create(req.session_id)
         try:
             turn = run_turn(session, message, session.dir, complete)
-        except LLMUnavailable:
+        except LLMUnavailable as e:
+            logging.getLogger("uvicorn.error").warning("LLM unavailable: %s", e)
             raise HTTPException(503, UNAVAILABLE) from None
         except BuildError as e:
             raise HTTPException(422, str(e)) from None
