@@ -5,11 +5,13 @@ ALLOWED_IMPORTS = {"cantera", "math", "random", "numpy"}
 BANNED_NAMES = {
     "open", "exec", "eval", "compile", "__import__", "input",
     "globals", "locals", "getattr", "setattr",
+    "vars", "dir", "type", "delattr", "breakpoint", "help", "exit", "quit",
 }
 # numpy can read and write files; the build script never needs to.
 BANNED_ATTRS = {
     "load", "loadtxt", "genfromtxt", "fromfile", "memmap", "save", "savez",
     "savetxt", "tofile", "ctypeslib", "f2py", "lib", "testing",
+    "os", "sys", "system", "popen", "subprocess", "builtins", "modules",
 }
 
 
@@ -31,11 +33,11 @@ def validate_code(code: str) -> None:
             if node.level or not node.module:
                 raise CodeRejected("Relative imports are not allowed")
             _check_module(node.module)
-        elif isinstance(node, ast.Name) and node.id in BANNED_NAMES:
+        elif isinstance(node, ast.Name) and (node.id in BANNED_NAMES or node.id.startswith("__")):
             raise CodeRejected(f"`{node.id}` is not allowed")
         elif isinstance(node, ast.Attribute):
-            if node.attr.startswith("__"):
-                raise CodeRejected("Dunder attributes are not allowed")
+            if node.attr.startswith("_"):  # random._os, numpy._core, __class__ ...
+                raise CodeRejected("Private and dunder attributes are not allowed")
             if node.attr in BANNED_ATTRS:
                 raise CodeRejected(f"`.{node.attr}` is not allowed")
 

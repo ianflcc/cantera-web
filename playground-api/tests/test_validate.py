@@ -52,3 +52,16 @@ def test_rejects_syntax_error():
 
 def test_allows_math_random_numpy_imports():
     validate_code("import math, random\nimport numpy as np\nfrom math import pi\n" + OK)
+
+
+@pytest.mark.parametrize("hostile", [
+    'random._os.system("echo hi")',
+    'vars(random)["_os"].system("echo hi")',
+    'type(w)',
+    'dir(w)',
+    '__builtins__',
+    'np.os.system("echo hi")',
+])
+def test_rejects_known_escape_routes(hostile):
+    with pytest.raises(CodeRejected):
+        validate_code("import random\nimport numpy as np\n" + OK + "\n" + hostile)
