@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from app.agent import LLMUnavailable, anthropic_complete, run_turn
+from app.agent import LLMUnavailable, default_complete, run_turn
 from app.limits import DailyLimit
 from app.sandbox import BuildError
 from app.sessions import SessionStore
@@ -37,7 +37,7 @@ def client_ip(request: Request) -> str:
 
 def create_app(complete: Optional[Callable] = None, now: Callable[[], float] = time.time,
                store_root=None, max_per_day: int = 30) -> FastAPI:
-    complete = complete or anthropic_complete(os.environ.get("ANTHROPIC_API_KEY", ""))
+    complete = complete or default_complete()
     store = SessionStore(now=now, root=store_root)
     limit = DailyLimit(max_per_day, now=now)
 

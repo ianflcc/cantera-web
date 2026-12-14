@@ -113,3 +113,34 @@ def anthropic_complete(api_key: str) -> Callable[[str, list], str]:
         return "".join(b.text for b in r.content if b.type == "text")
 
     return complete
+
+
+def openrouter_complete(api_key: str, model: str, transport=None) -> Callable[[str, list], str]:
+    """`complete` backed by OpenRouter (OpenAI-style API), for testing with free models."""
+    import httpx
+
+    def complete(system: str, messages: list) -> str:
+        try:
+            with httpx.Client(transport=transport, timeout=120) as client:
+                r = client.post(
+                    "https://openrouter.ai/api/v1/chat/completions",
+                    headers={"Authorization": f"Bearer {api_key}"},
+                    json={"model": model, "max_tokens": MAX_TOKENS,
+                          "messages": [{"role": "system", "content": system}] + messages},
+                )
+            r.raise_for_status()
+            return r.json()["choices"][0]["message"]["content"] or ""
+        except (httpx.HTTPError, KeyError, IndexError, ValueError) as e:
+            raise LLMUnavailable(str(e)) from None
+
+    return complete
+
+
+def default_complete() -> Callable[[str, list], str]:
+    """OpenRouter when OPENROUTER_API_KEY is set (model: PLAYGROUND_MODEL), else Anthropic."""
+    import os
+
+    if os.environ.get("OPENROUTER_API_KEY"):
+        model = os.environ.get("PLAYGROUND_MODEL", "nvidia/nemotron-3-ultra-550b-a55b:free")
+        return openrouter_complete(os.environ["OPENROUTER_API_KEY"], model)
+    return anthropic_complete(os.environ.get("ANTHROPIC_API_KEY", ""))

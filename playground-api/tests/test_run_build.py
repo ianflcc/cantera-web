@@ -63,3 +63,11 @@ def test_socket_blocked(tmp_path):
     code = "import socket\nimport cantera as c\nw = c.World()\nsocket.socket()"
     with pytest.raises(BuildError, match="[Nn]etwork"):
         run_build(code, tmp_path, _validate=False)
+
+
+def test_materials_are_grouped_by_block_name_without_states(tmp_path):
+    code = ('import cantera as c\nw = c.World()\n'
+            'w.set((0,0,0),"oak_stairs[facing=north]")\nw.set((1,0,0),"oak_stairs[facing=east]")\nw.set((2,0,0),"stone")')
+    r = run_build(code, tmp_path)
+    assert dict(r.materials) == {"oak_stairs": 2, "stone": 1}
+    assert r.materials[0][0] == "oak_stairs"

@@ -79,3 +79,29 @@ def test_edit_turn_sends_current_code(tmp_path):
     run_turn(s, "más alta", tmp_path, fake)
     assert GOOD in fake.calls[1][1][-1]["content"] and "más alta" in fake.calls[1][1][-1]["content"]
     assert s.code == GOOD2
+
+
+def test_openrouter_complete_sends_system_and_returns_text():
+    import httpx
+    from app.agent import openrouter_complete
+
+    seen = {}
+
+    def handler(request):
+        seen["auth"] = request.headers["authorization"]
+        seen["body"] = __import__("json").loads(request.content)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "hola"}}]})
+
+    complete = openrouter_complete("k", "m:free", transport=httpx.MockTransport(handler))
+    assert complete("SYS", [{"role": "user", "content": "x"}]) == "hola"
+    assert seen["auth"] == "Bearer k" and seen["body"]["model"] == "m:free"
+    assert seen["body"]["messages"][0] == {"role": "system", "content": "SYS"}
+
+
+def test_openrouter_errors_become_llm_unavailable():
+    import httpx
+    from app.agent import LLMUnavailable, openrouter_complete
+
+    complete = openrouter_complete("k", "m", transport=httpx.MockTransport(lambda r: httpx.Response(429, text="rate")))
+    with pytest.raises(LLMUnavailable):
+        complete("s", [{"role": "user", "content": "x"}])

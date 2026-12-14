@@ -56,6 +56,15 @@ def run_script(code: str, filename: str):
     return w
 
 
+def grouped_materials(w) -> list:
+    """Block counts by name: stairs facing north and east are both `oak_stairs`."""
+    counts: dict = {}
+    for name, k in w.materials():
+        base = name.removeprefix("minecraft:").split("[")[0]
+        counts[base] = counts.get(base, 0) + k
+    return sorted(counts.items(), key=lambda m: -m[1])
+
+
 def main() -> None:
     code_file, out_dir = Path(sys.argv[1]), Path(sys.argv[2])
     code = code_file.read_text(encoding="utf-8")
@@ -81,7 +90,7 @@ def main() -> None:
     result = {
         "dims": [size.x, size.y, size.z],
         "blocks": stats.blocks,
-        "materials": [[n.removeprefix("minecraft:"), k] for n, k in w.materials()],
+        "materials": grouped_materials(w),
         "issues": issues,
     }
     (out_dir / "result.json").write_text(json.dumps(result), encoding="utf-8")

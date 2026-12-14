@@ -9,6 +9,7 @@
       placeholder: "Describe what to build, e.g. a stone tower with a conical wooden roof",
       welcome: "Hi! Tell me what to build and I'll make it with cantera. Then ask for changes: \"taller\", \"add a bridge\".",
       thinking: "thinking…",
+      done: "Done.",
       waking: "waking up the server (the first request can take ~30 s)…",
       code: "Python code",
       blocks: "blocks",
@@ -26,6 +27,7 @@
       placeholder: "Describe qué construir, p. ej. una torre de piedra con techo cónico de madera",
       welcome: "¡Hola! Dime qué construir y lo hago con cantera. Después pídeme cambios: \"más alta\", \"agrégale un puente\".",
       thinking: "pensando…",
+      done: "Listo.",
       waking: "despertando servidor (la primera petición puede tardar ~30 s)…",
       code: "Código Python",
       blocks: "bloques",
@@ -162,7 +164,7 @@
       }
       const d = await res.json();
       setSession(d.session_id);
-      pending.firstChild.textContent = d.reply;
+      pending.firstChild.textContent = d.reply || t().done;
       addCode(pending, d.code);
       showBuild(d);
     } catch (e) {
