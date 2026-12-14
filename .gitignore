@@ -1,1 +1,5 @@
 .wrangler/
+.venv-pg/
+__pycache__/
+.pytest_cache/
+.superpowers/

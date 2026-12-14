@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+anthropic
+numpy
+cantera-mc
+pytest
+httpx
