@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://cantera.cc/</loc></url>
+  <url><loc>https://cantera.cc/quickstart</loc></url>
   <url><loc>https://cantera.cc/workflows</loc></url>
   <url><loc>https://cantera.cc/engine</loc></url>
   <url><loc>https://cantera.cc/worlds</loc></url>
   <url><loc>https://cantera.cc/formats</loc></url>
   <url><loc>https://cantera.cc/python</loc></url>
   <url><loc>https://cantera.cc/guides</loc></url>
+  <url><loc>https://cantera.cc/cli</loc></url>
+  <url><loc>https://cantera.cc/editor</loc></url>
+  <url><loc>https://cantera.cc/faq</loc></url>
   <url><loc>https://cantera.cc/about</loc></url>
 </urlset>
