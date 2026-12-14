@@ -9,6 +9,17 @@ const TRANSLATIONS = {
     "nav.worlds": "World export",
     "nav.formats": "Formats",
     "nav.python": "Python & MCP",
+    "nav.quickstart": "Get started",
+    "nav.cli": "CLI reference",
+    "nav.editor": "Desktop editor",
+    "nav.faq": "FAQ",
+    "nav.github": "GitHub",
+    "footer.product": "PRODUCT",
+    "footer.learn": "LEARN",
+    "footer.project": "PROJECT",
+    "explore.kicker": "START HERE",
+    "explore.title": "Pick a page, start building.",
+    "explore.subtitle": "From your first conversion to the full flag list — every page is short and practical.",
     "pages.learnMore": "Explore this workflow ↗",
     "nav.releases": "Releases",
     "hero.eyebrow": "RUST · MINECRAFT JAVA 1.20+ · MIT / APACHE-2.0",
@@ -82,6 +93,17 @@ const TRANSLATIONS = {
     "nav.worlds": "Exportar mundos",
     "nav.formats": "Formatos",
     "nav.python": "Python y MCP",
+    "nav.quickstart": "Empezar",
+    "nav.cli": "Referencia CLI",
+    "nav.editor": "Editor de escritorio",
+    "nav.faq": "Preguntas",
+    "nav.github": "GitHub",
+    "footer.product": "PRODUCTO",
+    "footer.learn": "APRENDER",
+    "footer.project": "PROYECTO",
+    "explore.kicker": "EMPIEZA AQUÍ",
+    "explore.title": "Elige una página y ponte a construir.",
+    "explore.subtitle": "De tu primera conversión a la lista completa de opciones: cada página es corta y práctica.",
     "pages.learnMore": "Explorar este flujo ↗",
     "nav.releases": "Descargas",
     "hero.eyebrow": "RUST · MINECRAFT JAVA 1.20+ · MIT / APACHE-2.0",
@@ -164,7 +186,11 @@ function applyLanguage(lang) {
     "./worlds.html": "nav.worlds",
     "./about.html": "nav.about",
     "./formats.html": "nav.formats",
-    "./python.html": "nav.python"
+    "./python.html": "nav.python",
+    "./quickstart.html": "nav.quickstart",
+    "./cli.html": "nav.cli",
+    "./editor.html": "nav.editor",
+    "./faq.html": "nav.faq"
   };
   document.querySelectorAll(".main-nav a, .footer-links a").forEach((link) => {
     const key = navKeys[link.getAttribute("href")];
@@ -254,5 +280,54 @@ document.querySelectorAll("[data-copy-target]").forEach((btn) => {
     if (targetEl) copyText(targetEl.textContent.trim(), btn, null);
   });
 });
+
+// Copy button on every code block
+document.querySelectorAll("pre.detail-code").forEach((pre) => {
+  const wrap = document.createElement("div");
+  wrap.className = "code-wrap";
+  pre.parentNode.insertBefore(wrap, pre);
+  wrap.appendChild(pre);
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "code-copy";
+  btn.setAttribute("data-i18n", "common.copy");
+  btn.addEventListener("click", () => copyText(pre.textContent.trim(), btn, btn));
+  wrap.appendChild(btn);
+});
+
+// Header shadow + reading progress
+const header = document.querySelector(".site-header");
+const progress = document.querySelector(".detail-main") && header ? document.createElement("span") : null;
+if (progress) {
+  progress.className = "scroll-progress";
+  header.appendChild(progress);
+}
+function onScroll() {
+  if (header) header.classList.toggle("is-scrolled", window.scrollY > 8);
+  if (progress) {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    progress.style.setProperty("--progress", max > 0 ? Math.min(window.scrollY / max, 1) : 0);
+  }
+}
+window.addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+
+// Reveal sections as they scroll into view
+if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  document.documentElement.classList.add("js");
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add("is-visible");
+      observer.unobserve(entry.target);
+    });
+  }, { rootMargin: "0px 0px -8% 0px" });
+  document.querySelectorAll(".detail-section, .detail-next, .guide-card, .export-cards article, .key-grid div, .faq-item, .pillar-card, .spec-item").forEach((el) => {
+    const siblings = Array.from(el.parentNode.children).filter((c) => c.tagName === el.tagName);
+    el.style.setProperty("--rv-delay", `${Math.min(siblings.indexOf(el), 4) * 70}ms`);
+    el.classList.add("rv");
+    observer.observe(el);
+  });
+}
 
 applyLanguage(currentLang);
