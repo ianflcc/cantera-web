@@ -1177,6 +1177,12 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border: 1px soli
 .pg-note { margin: 8px 0 0; font-size: .78rem; color: var(--text-dim); }
 .pg-credit { margin: 4px 0 0; font-size: .72rem; color: var(--text-dim); }
 .pg-credit a { color: inherit; text-decoration: underline; }
+.pg-pack { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0 0; }
+.pg-pack-btn { padding: 6px 12px; font: inherit; font-size: .8rem; color: var(--text); background: transparent; border: 1px solid var(--border-strong); border-radius: var(--radius); cursor: pointer; }
+.pg-pack-btn:hover { border-color: var(--accent); }
+.pg-pack-hint { font-size: .72rem; color: var(--text-dim); }
+.pg-pack-msg { flex-basis: 100%; margin: 0; font-size: .78rem; color: var(--text-muted); }
+.pg-viewer.pg-drop { outline: 2px dashed var(--accent); outline-offset: -2px; }
 .pg-toolarge { margin: 0; padding: 40px 16px; text-align: center; color: var(--text-muted); border: 1px dashed var(--border-strong); border-radius: var(--radius); }
 .pg-picks { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px 0; }
 .pg-pick { padding: 3px 10px; border: 1px solid var(--accent); border-radius: 99px; background: var(--accent-soft); color: var(--text); font: .76rem var(--font-mono); cursor: pointer; }

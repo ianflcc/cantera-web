@@ -109,7 +109,9 @@ export async function createViewer(canvas, onPick) {
   sun.position.set(0.6, 1, 0.4);
   scene.add(sun);
 
-  const atlas = await loadAtlas();
+  const defaultAtlas = await loadAtlas();
+  let atlas = defaultAtlas;
+  let customTexture = null;
 
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 2000);
   const controls = new OrbitControls(camera, canvas);
@@ -197,6 +199,22 @@ export async function createViewer(canvas, onPick) {
     redraw();
   }
 
+  // `pack` is { canvas, meta } from packs.buildAtlas, or null for the bundled atlas. Camera and picks stay put.
+  function setPack(pack) {
+    if (customTexture) customTexture.dispose();
+    customTexture = null;
+    atlas = defaultAtlas;
+    if (pack) {
+      customTexture = new THREE.CanvasTexture(pack.canvas);
+      customTexture.magFilter = THREE.NearestFilter;
+      customTexture.minFilter = THREE.NearestFilter;
+      customTexture.generateMipmaps = false;
+      customTexture.colorSpace = THREE.SRGBColorSpace;
+      atlas = { ...pack.meta, texture: customTexture };
+    }
+    if (shell) load(shell, true);
+  }
+
   function setSelection(blocks) {
     outlines.forEach((o) => { scene.remove(o); o.geometry.dispose(); o.material.dispose(); });
     const edges = new THREE.EdgesGeometry(new THREE.BoxGeometry(1.04, 1.04, 1.04));
@@ -231,9 +249,10 @@ export async function createViewer(canvas, onPick) {
     cancelAnimationFrame(raf);
     clearMeshes();
     setSelection([]);
+    if (customTexture) customTexture.dispose();
     controls.dispose();
     renderer.dispose();
   }
 
-  return { load, setSelection, dispose };
+  return { load, setSelection, setPack, dispose };
 }

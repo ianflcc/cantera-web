@@ -5,6 +5,7 @@
   const REQUEST_TIMEOUT_MS = 360000;
   const MAX_PICKS = 5;
   const MAX_MESSAGE_CHARS = 2000;
+  const MAX_PACK_BYTES = 60 * 1024 * 1024;
 
   const T = {
     en: {
@@ -25,6 +26,12 @@
       network: "Could not reach the server. Check your connection and try again.",
       generic: "Something went wrong. Try again.",
       tooLarge: (n) => `Model too large for the web preview (${n} visible blocks). The preview is for small builds; download the files to see it.`,
+      pack: {
+        "not-zip": "That file is not a .zip or .jar.",
+        "no-block-textures": "No block textures found. It needs assets/minecraft/textures/block/ (resource packs and client.jar from 1.13 on).",
+        "too-big": "That file is over 60 MB.",
+        failed: "Could not load the textures. Try again.",
+      },
       examples: ["A stone tower with a conical wooden roof", "A small house with a garden", "A 20-block bridge over water"],
     },
     es: {
@@ -45,6 +52,12 @@
       network: "No pude conectar con el servidor. Revisa tu conexión e intenta de nuevo.",
       generic: "Algo salió mal. Intenta de nuevo.",
       tooLarge: (n) => `Modelo demasiado grande para la vista web (${n} bloques visibles). La vista es para cosas pequeñas; descarga los archivos para verlo.`,
+      pack: {
+        "not-zip": "Ese archivo no es un .zip ni un .jar.",
+        "no-block-textures": "No encontré texturas de bloques. Necesita assets/minecraft/textures/block/ (resource packs y client.jar desde la 1.13).",
+        "too-big": "Ese archivo pesa más de 60 MB.",
+        failed: "No pude cargar las texturas. Intenta de nuevo.",
+      },
       examples: ["Una torre de piedra con techo cónico de madera", "Una casita con jardín", "Un puente de 20 bloques sobre agua"],
     },
   };
@@ -94,13 +107,82 @@
   async function getViewer() {
     if (viewer || viewerFailed) return viewer;
     try {
-      const mod = await import("./viewer.js?v=3042b0c9");
+      const mod = await import("./viewer.js?v=99a4ced3");
       viewer = await mod.createViewer($("pg-canvas"), togglePick);
+      restoreSavedPack();
     } catch (e) {
       viewerFailed = true; // no WebGL, or the CDN is down: the PNG takes over
     }
     return viewer;
   }
+
+  // "Use my textures": the file is read and unzipped in this browser only; the bytes are kept in IndexedDB.
+  let customPack = false;
+  const packMsg = (text) => { $("pg-pack-msg").hidden = !text; $("pg-pack-msg").textContent = text || ""; };
+  const packDb = (mode, run) => new Promise((resolve) => {
+    try {
+      const open = indexedDB.open("cantera-pg", 1);
+      open.onupgradeneeded = () => open.result.createObjectStore("pack");
+      open.onerror = () => resolve(null);
+      open.onsuccess = () => {
+        const req = run(open.result.transaction("pack", mode).objectStore("pack"));
+        req.onsuccess = () => resolve(req.result ?? null);
+        req.onerror = () => resolve(null);
+      };
+    } catch (e) { resolve(null); } // no IndexedDB (private mode): the pack lasts for this visit only
+  });
+
+  function showPackState(custom) {
+    customPack = custom;
+    $("pg-pack-reset").hidden = !custom;
+    $("pg-credit").hidden = custom;
+  }
+
+  async function applyPack(buf, save) {
+    const v = await getViewer();
+    if (!v) return false;
+    try {
+      const mod = await import("./packs.js?v=40d285c9");
+      v.setPack(await mod.buildAtlas(buf));
+      v.setSelection(picks);
+      if (save) packDb("readwrite", (st) => st.put(buf, "bytes"));
+      showPackState(true);
+      packMsg("");
+      return true;
+    } catch (e) {
+      packMsg(t().pack[e && e.code] || t().pack.failed);
+      return false;
+    }
+  }
+
+  async function usePackFile(file) {
+    if (!file) return;
+    if (file.size > MAX_PACK_BYTES) return packMsg(t().pack["too-big"]);
+    await applyPack(await file.arrayBuffer(), true);
+  }
+
+  async function restoreSavedPack() {
+    const buf = await packDb("readonly", (st) => st.get("bytes"));
+    if (buf && !(await applyPack(buf, false))) packDb("readwrite", (st) => st.delete("bytes"));
+    packMsg("");
+  }
+
+  $("pg-pack").addEventListener("click", () => $("pg-pack-file").click());
+  $("pg-pack-file").addEventListener("change", (e) => { usePackFile(e.target.files[0]); e.target.value = ""; });
+  $("pg-pack-reset").addEventListener("click", () => {
+    if (viewer) { viewer.setPack(null); viewer.setSelection(picks); }
+    packDb("readwrite", (st) => st.delete("bytes"));
+    showPackState(false);
+    packMsg("");
+  });
+  const dropZone = $("pg-viewer");
+  dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("pg-drop"); });
+  dropZone.addEventListener("dragleave", () => dropZone.classList.remove("pg-drop"));
+  dropZone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropZone.classList.remove("pg-drop");
+    usePackFile(e.dataTransfer.files[0]);
+  });
 
   const pickLabel = (b) => `${b.name} (${b.x},${b.y},${b.z})`;
   const samePick = (a, b) => a.x === b.x && a.y === b.y && a.z === b.z;
@@ -155,6 +237,7 @@
     $("pg-toolarge").textContent = big ? t().tooLarge(shell.total) : "";
     $("pg-viewer").hidden = !v;
     $("pg-note").hidden = !v;
+    $("pg-pack-box").hidden = !v;
     const img = $("pg-render");
     img.hidden = !!v || big || !d.renders.iso;
     if (!img.hidden) img.src = API + d.renders.iso + stamp;
