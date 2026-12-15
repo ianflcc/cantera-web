@@ -22,12 +22,33 @@ def test_world_coordinates():
         assert 0 <= i < len(s["palette"])
 
 
-def test_palette_has_no_prefix_or_state():
+def palette_of(*specs):
     w = c.World()
-    w.set((0, 0, 0), "oak_stairs[facing=north]")
-    w.set((1, 0, 0), "minecraft:stone")
-    s = shell_data(w)
-    assert sorted(s["palette"]) == ["oak_stairs", "stone"]
+    for i, spec in enumerate(specs):
+        w.set((i, 0, 0), spec)
+    return shell_data(w)["palette"]
+
+
+def test_stairs_key_is_canonical_with_defaults():
+    assert palette_of("oak_stairs[shape=inner_left,facing=east]") == ["oak_stairs[facing=east,half=bottom,shape=inner_left]"]
+    assert palette_of("oak_stairs") == ["oak_stairs[facing=north,half=bottom,shape=straight]"]
+
+
+def test_slab_key():
+    assert palette_of("stone_slab[type=top]") == ["stone_slab[type=top]"]
+    assert palette_of("minecraft:stone_slab") == ["stone_slab[type=bottom]"]
+
+
+def test_waterlogged_dropped():
+    assert palette_of("stone_slab[type=top,waterlogged=true]") == ["stone_slab[type=top]"]
+
+
+def test_other_blocks_have_plain_names():
+    assert sorted(palette_of("minecraft:stone", "oak_door[facing=north]")) == ["oak_door", "stone"]
+
+
+def test_same_stairs_share_one_palette_entry():
+    assert len(palette_of("oak_stairs", "oak_stairs[facing=north]")) == 1
 
 
 def test_too_large_shell_has_no_blocks():

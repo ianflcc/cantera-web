@@ -60,6 +60,23 @@ def base_name(name: str) -> str:
     return name.removeprefix("minecraft:").split("[")[0]
 
 
+# Only these carry states into the viewer palette, with Minecraft's defaults filled in.
+SHAPE_STATES = {
+    "_stairs": (("facing", "north"), ("half", "bottom"), ("shape", "straight")),
+    "_slab": (("type", "bottom"),),
+}
+
+
+def palette_key(block) -> str:
+    """`oak_stairs[facing=north,half=bottom,shape=straight]` for stairs and slabs, else the plain name."""
+    name = base_name(str(block))
+    for suffix, states in SHAPE_STATES.items():
+        if name.endswith(suffix):
+            props = dict(block.properties)
+            return f"{name}[{','.join(f'{k}={props.get(k, d)}' for k, d in states)}]"
+    return name
+
+
 def grouped_materials(w) -> list:
     """Block counts by name: stairs facing north and east are both `oak_stairs`."""
     counts: dict = {}
@@ -80,7 +97,7 @@ def shell_data(w, cap: int = SHELL_CAP) -> dict:
     palette: dict = {}
     blocks = []
     for x, y, z in coords.tolist():
-        i = palette.setdefault(base_name(str(w.get((x, y, z)))), len(palette))
+        i = palette.setdefault(palette_key(w.get((x, y, z))), len(palette))
         blocks.append([x, y, z, i])
     return {"palette": list(palette), "blocks": blocks, "total": total, "too_large": False}
 
