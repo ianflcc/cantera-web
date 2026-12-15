@@ -1,5 +1,7 @@
 // Playground 3D viewer: one InstancedMesh per block type, orbit controls, block picking.
 // Loaded on demand by playground.js; the "three" import map lives in playground.html.
+// Textures: ProgrammerArt by deathcap, CC BY 4.0 (see textures/), packed by tools/build_atlas.py.
+// Blocks without a tile keep a flat color.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
@@ -27,7 +29,57 @@ export function colorFor(name) {
   return new THREE.Color().setHSL((h % 360) / 360, COLOR_FALLBACK_SATURATION, 0.55).getHex();
 }
 
-export function createViewer(canvas, onPick) {
+// Stairs, slabs and friends borrow the texture of the full block they are made of.
+const VARIANT = /_(stairs|slab|wall|fence_gate|fence|pressure_plate|button|wall_sign|sign|carpet)$/;
+
+function atlasFaces(atlas, name) {
+  const direct = atlas.blocks[name];
+  if (direct) return direct;
+  const base = name.replace(VARIANT, "");
+  for (const key of [base, `${base}_planks`, `${base}s`, `${base}_block`, `${base}_wool`]) {
+    if (atlas.blocks[key]) return atlas.blocks[key];
+  }
+  return null;
+}
+
+// BoxGeometry faces come as +x, -x, +y (top), -y (bottom), +z, -z; four vertices each.
+function texturedBox(atlas, faces) {
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  const uv = geo.attributes.uv;
+  const w = atlas.cols * atlas.tile, h = atlas.rows * atlas.tile;
+  const pad = 0.5 / w; // half a texel keeps neighbouring tiles from bleeding in
+  const [top, side, bottom] = faces;
+  [side, side, top, bottom, side, side].forEach((tile, f) => {
+    const x0 = (tile % atlas.cols) * atlas.tile, y0 = Math.floor(tile / atlas.cols) * atlas.tile;
+    for (let k = 0; k < 4; k++) {
+      const i = f * 4 + k;
+      uv.setXY(i,
+        (x0 + (uv.getX(i) ? atlas.tile : 0)) / w + (uv.getX(i) ? -pad : pad),
+        1 - (y0 + (uv.getY(i) ? 0 : atlas.tile)) / h + (uv.getY(i) ? -pad : pad));
+    }
+  });
+  return geo;
+}
+
+// The atlas is optional: if it fails to load the viewer still works with flat colors.
+async function loadAtlas() {
+  try {
+    const base = new URL("./textures/", import.meta.url);
+    const [meta, texture] = await Promise.all([
+      fetch(new URL("atlas.json", base)).then((r) => r.json()),
+      new THREE.TextureLoader().loadAsync(new URL("atlas.png", base).href),
+    ]);
+    texture.magFilter = THREE.NearestFilter;
+    texture.minFilter = THREE.NearestFilter;
+    texture.generateMipmaps = false;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return { ...meta, texture };
+  } catch (e) {
+    return null;
+  }
+}
+
+export async function createViewer(canvas, onPick) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); // throws without WebGL
   const css = getComputedStyle(document.documentElement);
   const bg = css.getPropertyValue("--bg").trim() || "#0c0d0e";
@@ -39,6 +91,8 @@ export function createViewer(canvas, onPick) {
   const sun = new THREE.DirectionalLight(0xffffff, 1.6);
   sun.position.set(0.6, 1, 0.4);
   scene.add(sun);
+
+  const atlas = await loadAtlas();
 
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 2000);
   const controls = new OrbitControls(camera, canvas);
@@ -67,7 +121,12 @@ export function createViewer(canvas, onPick) {
   ro.observe(canvas);
 
   function clearMeshes() {
-    meshes.forEach((m) => { scene.remove(m); m.material.dispose(); m.dispose(); });
+    meshes.forEach((m) => {
+      scene.remove(m);
+      m.material.dispose();
+      if (m.geometry !== box) m.geometry.dispose();
+      m.dispose();
+    });
     meshes = [];
   }
 
@@ -98,8 +157,11 @@ export function createViewer(canvas, onPick) {
     }
     const m4 = new THREE.Matrix4();
     byType.forEach((list, i) => {
-      const mat = new THREE.MeshLambertMaterial({ color: colorFor(data.palette[i]) });
-      const mesh = new THREE.InstancedMesh(box, mat, list.length);
+      const faces = atlas && atlasFaces(atlas, data.palette[i]);
+      const mat = faces
+        ? new THREE.MeshLambertMaterial({ map: atlas.texture, alphaTest: 0.5 })
+        : new THREE.MeshLambertMaterial({ color: colorFor(data.palette[i]) });
+      const mesh = new THREE.InstancedMesh(faces ? texturedBox(atlas, faces) : box, mat, list.length);
       list.forEach((b, k) => mesh.setMatrixAt(k, m4.makeTranslation(b[0] + 0.5, b[1] + 0.5, b[2] + 0.5)));
       mesh.userData.list = list;
       mesh.instanceMatrix.needsUpdate = true;
