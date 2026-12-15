@@ -4,6 +4,8 @@
 // Blocks without a tile keep a flat color.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { parseKey, shapeBoxes } from "./shapes.js?v=afd96ffe";
 
 // First keyword found in the block name wins, so put specific words before generic ones.
 const COLORS = [
@@ -42,22 +44,37 @@ function atlasFaces(atlas, name) {
   return null;
 }
 
-// BoxGeometry faces come as +x, -x, +y (top), -y (bottom), +z, -z; four vertices each.
-function texturedBox(atlas, faces) {
-  const geo = new THREE.BoxGeometry(1, 1, 1);
-  const uv = geo.attributes.uv;
-  const w = atlas.cols * atlas.tile, h = atlas.rows * atlas.tile;
-  const pad = 0.5 / w; // half a texel keeps neighbouring tiles from bleeding in
-  const [top, side, bottom] = faces;
-  [side, side, top, bottom, side, side].forEach((tile, f) => {
-    const x0 = (tile % atlas.cols) * atlas.tile, y0 = Math.floor(tile / atlas.cols) * atlas.tile;
-    for (let k = 0; k < 4; k++) {
-      const i = f * 4 + k;
-      uv.setXY(i,
-        (x0 + (uv.getX(i) ? atlas.tile : 0)) / w + (uv.getX(i) ? -pad : pad),
-        1 - (y0 + (uv.getY(i) ? 0 : atlas.tile)) / h + (uv.getY(i) ? -pad : pad));
-    }
+const FULL_CELL = [{ min: [0, 0, 0], max: [1, 1, 1] }];
+
+// One BoxGeometry per box, centered on the cell. With an atlas, each face samples the part of its tile
+// that matches where it sits in the cell, so a stair step shows a slice of the texture, not a squashed copy.
+function shapeGeometry(atlas, faces, boxes) {
+  const parts = boxes.map(({ min, max }) => {
+    const g = new THREE.BoxGeometry(max[0] - min[0], max[1] - min[1], max[2] - min[2]);
+    g.translate((min[0] + max[0]) / 2 - 0.5, (min[1] + max[1]) / 2 - 0.5, (min[2] + max[2]) / 2 - 0.5);
+    return g;
   });
+  const geo = parts.length === 1 ? parts[0] : mergeGeometries(parts);
+  if (!faces) return geo;
+  const pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv;
+  const w = atlas.cols * atlas.tile, h = atlas.rows * atlas.tile;
+  const [top, side, bottom] = faces;
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v)); // half a texel keeps neighbouring tiles from bleeding in
+  for (let i = 0; i < pos.count; i++) {
+    const px = pos.getX(i) + 0.5, py = pos.getY(i) + 0.5, pz = pos.getZ(i) + 0.5;
+    const nx = nor.getX(i), ny = nor.getY(i), nz = nor.getZ(i);
+    let tile = side, u, v = py;
+    if (ny > 0.5) { tile = top; u = px; v = 1 - pz; }
+    else if (ny < -0.5) { tile = bottom; u = px; v = pz; }
+    else if (nx > 0.5) u = 1 - pz;
+    else if (nx < -0.5) u = pz;
+    else if (nz > 0.5) u = px;
+    else u = 1 - px;
+    const x0 = (tile % atlas.cols) * atlas.tile, y0 = Math.floor(tile / atlas.cols) * atlas.tile;
+    uv.setXY(i,
+      clamp(x0 + u * atlas.tile, x0 + 0.5, x0 + atlas.tile - 0.5) / w,
+      1 - clamp(y0 + (1 - v) * atlas.tile, y0 + 0.5, y0 + atlas.tile - 0.5) / h);
+  }
   return geo;
 }
 
@@ -157,11 +174,14 @@ export async function createViewer(canvas, onPick) {
     }
     const m4 = new THREE.Matrix4();
     byType.forEach((list, i) => {
-      const faces = atlas && atlasFaces(atlas, data.palette[i]);
+      const key = data.palette[i];
+      const name = parseKey(key).name;
+      const faces = atlas && atlasFaces(atlas, name);
+      const boxes = shapeBoxes(key);
       const mat = faces
         ? new THREE.MeshLambertMaterial({ map: atlas.texture, alphaTest: 0.5 })
-        : new THREE.MeshLambertMaterial({ color: colorFor(data.palette[i]) });
-      const mesh = new THREE.InstancedMesh(faces ? texturedBox(atlas, faces) : box, mat, list.length);
+        : new THREE.MeshLambertMaterial({ color: colorFor(name) });
+      const mesh = new THREE.InstancedMesh(faces || boxes ? shapeGeometry(atlas, faces, boxes || FULL_CELL) : box, mat, list.length);
       list.forEach((b, k) => mesh.setMatrixAt(k, m4.makeTranslation(b[0] + 0.5, b[1] + 0.5, b[2] + 0.5)));
       mesh.userData.list = list;
       mesh.instanceMatrix.needsUpdate = true;
@@ -203,7 +223,7 @@ export async function createViewer(canvas, onPick) {
     const hit = ray.intersectObjects(meshes, false)[0];
     if (!hit) return onPick(null);
     const [x, y, z, i] = hit.object.userData.list[hit.instanceId];
-    onPick({ name: shell.palette[i], x, y, z });
+    onPick({ name: parseKey(shell.palette[i]).name, x, y, z });
   });
 
   function dispose() {

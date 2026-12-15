@@ -94,7 +94,7 @@
   async function getViewer() {
     if (viewer || viewerFailed) return viewer;
     try {
-      const mod = await import("./viewer.js?v=16407dc4");
+      const mod = await import("./viewer.js?v=3042b0c9");
       viewer = await mod.createViewer($("pg-canvas"), togglePick);
     } catch (e) {
       viewerFailed = true; // no WebGL, or the CDN is down: the PNG takes over
