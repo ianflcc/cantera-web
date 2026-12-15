@@ -1,8 +1,10 @@
-// Playground: chat with the build agent, preview renders, download files.
+// Playground: chat with the build agent, 3D preview with block picking, download files.
 (() => {
   const API = (window.PLAYGROUND_API || "https://cantera-playground.onrender.com").replace(/\/$/, "");
   const COLD_START_MS = 5000;
   const REQUEST_TIMEOUT_MS = 360000;
+  const MAX_PICKS = 5;
+  const MAX_MESSAGE_CHARS = 2000;
 
   const T = {
     en: {
@@ -21,6 +23,7 @@
       unavailable: "The agent is not available right now, try again in a moment.",
       network: "Could not reach the server. Check your connection and try again.",
       generic: "Something went wrong. Try again.",
+      tooLarge: (n) => `Model too large for the web preview (${n} visible blocks). The preview is for small builds; download the files to see it.`,
       examples: ["A stone tower with a conical wooden roof", "A small house with a garden", "A 20-block bridge over water"],
     },
     es: {
@@ -39,6 +42,7 @@
       unavailable: "El agente no está disponible, intenta en un momento.",
       network: "No pude conectar con el servidor. Revisa tu conexión e intenta de nuevo.",
       generic: "Algo salió mal. Intenta de nuevo.",
+      tooLarge: (n) => `Modelo demasiado grande para la vista web (${n} bloques visibles). La vista es para cosas pequeñas; descarga los archivos para verlo.`,
       examples: ["Una torre de piedra con techo cónico de madera", "Una casita con jardín", "Un puente de 20 bloques sobre agua"],
     },
   };
@@ -51,7 +55,10 @@
   const sendBtn = $("pg-send");
   let busy = false;
   let lastCode = "";
-  let renders = {};
+  let viewer = null;
+  let viewerFailed = false;
+  let picks = [];
+  let lastSession = null;
 
   function getSession() {
     try { return sessionStorage.getItem("cantera-pg-session"); } catch (e) { return null; }
@@ -82,20 +89,75 @@
     msgEl.appendChild(d);
   }
 
-  function showView(view) {
-    document.querySelectorAll(".pg-tabs [data-view]").forEach((b) =>
-      b.setAttribute("aria-selected", String(b.dataset.view === view)));
-    const img = $("pg-render");
-    img.src = renders[view];
-    img.alt = view;
+  async function getViewer() {
+    if (viewer || viewerFailed) return viewer;
+    try {
+      const mod = await import("./viewer.js?v=fbe6a9de");
+      viewer = mod.createViewer($("pg-canvas"), togglePick);
+    } catch (e) {
+      viewerFailed = true; // no WebGL, or the CDN is down: the PNG takes over
+    }
+    return viewer;
   }
 
-  function showBuild(d) {
+  const pickLabel = (b) => `${b.name} (${b.x},${b.y},${b.z})`;
+  const samePick = (a, b) => a.x === b.x && a.y === b.y && a.z === b.z;
+
+  function togglePick(block) {
+    if (!block) return;
+    const i = picks.findIndex((p) => samePick(p, block));
+    if (i >= 0) picks.splice(i, 1);
+    else if (picks.length < MAX_PICKS) picks.push(block);
+    else return;
+    renderPicks();
+  }
+
+  function clearPicks() {
+    picks = [];
+    renderPicks();
+  }
+
+  function renderPicks() {
+    const box = $("pg-picks");
+    box.replaceChildren();
+    picks.forEach((p) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "pg-pick";
+      b.textContent = pickLabel(p);
+      b.addEventListener("click", () => togglePick(p));
+      box.appendChild(b);
+    });
+    box.hidden = picks.length === 0;
+    if (viewer) viewer.setSelection(picks);
+  }
+
+  // The pointed blocks travel as one extra line; the user's text gives way to keep the 2000-char limit.
+  function withPicks(text) {
+    if (!picks.length) return text;
+    const line = `\nBloques señalados: ${picks.map(pickLabel).join(", ")}`;
+    return text.slice(0, Math.max(0, MAX_MESSAGE_CHARS - line.length)) + line;
+  }
+
+  async function showBuild(d) {
     const stamp = `?t=${Date.now()}`;
-    renders = Object.fromEntries(Object.entries(d.renders).map(([k, u]) => [k, API + u + stamp]));
+    const shell = d.shell;
+    const big = !!(shell && shell.too_large);
+    const v = shell && !big ? await getViewer() : null;
+    const keep = !!v && d.session_id === lastSession && !$("pg-viewer").hidden;
+    lastSession = d.session_id;
+
     $("pg-empty").hidden = true;
     $("pg-result").hidden = false;
-    showView("iso");
+    $("pg-toolarge").hidden = !big;
+    $("pg-toolarge").textContent = big ? t().tooLarge(shell.total) : "";
+    $("pg-viewer").hidden = !v;
+    $("pg-note").hidden = !v;
+    const img = $("pg-render");
+    img.hidden = !!v || big || !d.renders.iso;
+    if (!img.hidden) img.src = API + d.renders.iso + stamp;
+    if (v) v.load(shell, keep);
+    else clearPicks();
 
     const [x, y, z] = d.stats.dims;
     const stats = $("pg-stats");
@@ -143,18 +205,19 @@
     busy = true;
     sendBtn.disabled = true;
     input.disabled = true;
-    addMessage("user", text);
+    addMessage("user", withPicks(text));
     const pending = addMessage("agent", t().thinking);
     pending.classList.add("is-pending");
     const wake = setTimeout(() => { pending.firstChild.textContent = t().waking; }, COLD_START_MS);
     const ctrl = new AbortController();
     const abort = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
 
+    const outgoing = withPicks(text);
     try {
       const res = await fetch(`${API}/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ session_id: getSession(), message: text }),
+        body: JSON.stringify({ session_id: getSession(), message: outgoing }),
         signal: ctrl.signal,
       });
       if (!res.ok) {
@@ -166,7 +229,8 @@
       setSession(d.session_id);
       pending.firstChild.textContent = d.reply || t().done;
       addCode(pending, d.code);
-      showBuild(d);
+      clearPicks();
+      await showBuild(d);
     } catch (e) {
       pending.firstChild.textContent = t().network;
       pending.classList.add("is-error");
@@ -206,8 +270,6 @@
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
   });
-  document.querySelectorAll(".pg-tabs [data-view]").forEach((b) =>
-    b.addEventListener("click", () => showView(b.dataset.view)));
   $("pg-copy").addEventListener("click", async () => {
     const btn = $("pg-copy");
     try { await navigator.clipboard.writeText(lastCode); } catch (e) {

@@ -11,8 +11,9 @@ pinned: false
 # cantera playground API
 
 FastAPI service behind `https://cantera.cc/playground`. `POST /chat` asks a free OpenRouter model for a
-cantera script, runs it in a locked-down subprocess and returns renders, stats and
-`.schem` / `.litematic` / `.py` downloads.
+cantera script, runs it in a locked-down subprocess and returns the visible block shell
+(for the browser's 3D viewer, small builds only: over 20,000 exposed blocks it is not drawn), one
+isometric PNG fallback, stats and `.schem` / `.litematic` / `.py` downloads.
 
 Secret required: `OPENROUTER_API_KEY` (Space settings → Secrets). Optional variable: `PLAYGROUND_MODEL` (default `nvidia/nemotron-3-ultra-550b-a55b:free`).
 

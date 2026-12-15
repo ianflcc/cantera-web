@@ -1,5 +1,7 @@
 # Playground 3D Viewer Implementation Plan
 
+> **Revisión:** el visor es solo para construcciones pequeñas. Por encima de `SHELL_CAP = 20_000` bloques expuestos no se dibuja nada y se avisa (`too_large`); no hay muestreo ni `truncated`. Implementado; ver el spec.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Replace the three PNG renders in the playground with an interactive Three.js viewer where the user orbits, zooms and points at up to 5 blocks to tell the agent what to fix.
