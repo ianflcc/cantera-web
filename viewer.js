@@ -1,6 +1,6 @@
 // Playground 3D viewer: one InstancedMesh per block type, orbit controls, block picking.
 // Loaded on demand by playground.js; the "three" import map lives in playground.html.
-// Textures: ProgrammerArt by deathcap, CC BY 4.0 (see textures/), packed by tools/build_atlas.py.
+// Textures: Pixel Perfection CE by XSSheep and contributors, CC BY-SA 4.0 (see textures/), packed by tools/build_atlas.py.
 // Blocks without a tile keep a flat color.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -87,8 +87,8 @@ export async function createViewer(canvas, onPick) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(bg);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x444455, 1.5));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x666677, 2.3));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.9);
   sun.position.set(0.6, 1, 0.4);
   scene.add(sun);
 

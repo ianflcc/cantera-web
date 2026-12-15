@@ -1,14 +1,16 @@
 """Builds textures/atlas.png + textures/atlas.json for the playground viewer.
 
-Source: ProgrammerArt by deathcap, CC BY 4.0 (original textures, not Mojang's):
-https://github.com/deathcap/ProgrammerArt
+Source: Pixel Perfection Community Edition (XSSheep + contributors), CC BY-SA 4.0:
+https://github.com/Athemis/PixelPerfectionCE  (release zip, unpacked)
 
-    python tools/build_atlas.py <path to ProgrammerArt checkout> [out_dir=textures]
+    python tools/build_atlas.py <unpacked pack dir> [out_dir=textures]
 
 Needs Pillow. `atlas.json`: {"tile": 16, "cols": C, "rows": R, "blocks": {name: [top, side, bottom]}}
-where each face is a tile index into the atlas (row-major, 16 px tiles).
+where each face is a tile index into the atlas (row-major, 16 px tiles). Block names are the modern
+ones (`stone_bricks`, `white_concrete`); the viewer maps stairs, slabs, walls... onto them.
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -16,125 +18,101 @@ from PIL import Image
 
 TILE = 16
 GRASS = (112, 178, 72)
-FOLIAGE = (78, 150, 48)
+WATER = (63, 118, 228)
+FOLIAGE = {"spruce": (70, 120, 72), "birch": (110, 160, 70)}
+FOLIAGE_DEFAULT = (78, 150, 48)
+SKIP = re.compile(r"(\d+$|_overlay$|^destroy_stage|^fire_|^debug|^structure_block|_powder$|^kelp|^sea_pickle)")
+FACE_SUFFIX = re.compile(r"_(top|side|bottom|end|front|back)$")
+WOODS = ("oak", "spruce", "birch", "jungle", "acacia", "dark_oak")
 
-COLORS = ["white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
-          "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"]
-OLD_COLOR = {"light_gray": "silver"}
-WOODS = {"oak": "oak", "spruce": "spruce", "birch": "birch", "jungle": "jungle",
-         "acacia": "acacia", "dark_oak": "big_oak"}
-DOORS = {"oak": "wood", "spruce": "spruce", "birch": "birch", "jungle": "jungle",
-         "acacia": "acacia", "dark_oak": "dark_oak", "iron": "iron"}
-
-
-def table() -> dict:
-    """Modern block name -> (top, side, bottom) source tile names; one name means all faces."""
-    t = {
-        "stone": "stone", "granite": "stone_granite", "polished_granite": "stone_granite_smooth",
-        "diorite": "stone_diorite", "polished_diorite": "stone_diorite_smooth",
-        "andesite": "stone_andesite", "polished_andesite": "stone_andesite_smooth",
-        "smooth_stone": "stone", "cobblestone": "cobblestone", "mossy_cobblestone": "cobblestone_mossy",
-        "stone_bricks": "stonebrick", "mossy_stone_bricks": "stonebrick_mossy",
-        "cracked_stone_bricks": "stonebrick_cracked", "chiseled_stone_bricks": "stonebrick_carved",
-        "bricks": "brick", "nether_bricks": "nether_brick", "end_stone_bricks": "end_bricks",
-        "prismarine_bricks": "prismarine_bricks", "prismarine": "prismarine_rough",
-        "dark_prismarine": "prismarine_dark", "netherrack": "netherrack", "end_stone": "end_stone",
-        "obsidian": "obsidian", "bedrock": "bedrock", "dirt": "dirt", "coarse_dirt": "coarse_dirt",
-        "podzol": ("dirt_podzol_top", "dirt_podzol_side", "dirt"), "mycelium": ("mycelium_top", "mycelium_side", "dirt"),
-        "grass_block": ("grass_top", "grass_side", "dirt"), "dirt_path": ("grass_path_top", "grass_path_side", "dirt"),
-        "farmland": ("farmland_dry", "dirt", "dirt"),
-        "sand": "sand", "red_sand": "red_sand", "gravel": "gravel", "clay": "clay", "snow_block": "snow",
-        "ice": "ice", "packed_ice": "ice_packed", "soul_sand": "soul_sand", "sponge": "sponge",
-        "glass": "glass", "glass_pane": "glass", "glowstone": "glowstone", "sea_lantern": "sea_lantern",
-        "bookshelf": ("planks_oak", "bookshelf", "planks_oak"),
-        "crafting_table": ("crafting_table_top", "crafting_table_side", "planks_oak"),
-        "furnace": ("furnace_top", "furnace_side", "furnace_top"),
-        "tnt": ("tnt_top", "tnt_side", "tnt_bottom"), "hay_block": ("hay_block_top", "hay_block_side", "hay_block_top"),
-        "melon": ("melon_top", "melon_side", "melon_top"), "pumpkin": ("pumpkin_top", "pumpkin_side", "pumpkin_top"),
-        "carved_pumpkin": ("pumpkin_top", "pumpkin_face_off", "pumpkin_top"),
-        "sandstone": ("sandstone_top", "sandstone_normal", "sandstone_bottom"),
-        "chiseled_sandstone": ("sandstone_top", "sandstone_carved", "sandstone_bottom"),
-        "smooth_sandstone": "sandstone_top", "cut_sandstone": ("sandstone_top", "sandstone_smooth", "sandstone_bottom"),
-        "red_sandstone": ("red_sandstone_top", "red_sandstone_normal", "red_sandstone_bottom"),
-        "chiseled_red_sandstone": ("red_sandstone_top", "red_sandstone_carved", "red_sandstone_bottom"),
-        "smooth_red_sandstone": "red_sandstone_top",
-        "cut_red_sandstone": ("red_sandstone_top", "red_sandstone_smooth", "red_sandstone_bottom"),
-        "quartz_block": ("quartz_block_top", "quartz_block_side", "quartz_block_bottom"),
-        "chiseled_quartz_block": ("quartz_block_chiseled_top", "quartz_block_chiseled", "quartz_block_chiseled_top"),
-        "quartz_pillar": ("quartz_block_lines_top", "quartz_block_lines", "quartz_block_lines_top"),
-        "smooth_quartz": "quartz_block_top", "purpur_block": "purpur_block",
-        "purpur_pillar": ("purpur_pillar_top", "purpur_pillar", "purpur_pillar_top"),
-        "iron_block": "iron_block", "gold_block": "gold_block", "diamond_block": "diamond_block",
-        "emerald_block": "emerald_block", "lapis_block": "lapis_block", "coal_block": "coal_block",
-        "copper_block": "copper_block", "redstone_block": "redstone_block", "redstone_lamp": "redstone_lamp_off",
-        "coal_ore": "coal_ore", "iron_ore": "iron_ore", "gold_ore": "gold_ore", "diamond_ore": "diamond_ore",
-        "emerald_ore": "emerald_ore", "lapis_ore": "lapis_ore", "redstone_ore": "redstone_ore",
-        "copper_ore": "copper_ore", "ladder": "ladder", "torch": "torch_on", "wall_torch": "torch_on",
-        "redstone_torch": "redstone_torch_on", "iron_bars": "iron_bars", "iron_trapdoor": "iron_trapdoor",
-        "cobweb": "web", "terracotta": "hardened_clay",
-    }
-    for modern, old in WOODS.items():
-        t[f"{modern}_planks"] = f"planks_{old}"
-        for log in (f"{modern}_log", f"{modern}_wood", f"stripped_{modern}_log", f"stripped_{modern}_wood"):
-            t[log] = (f"log_{old}_top", f"log_{old}", f"log_{old}_top")
-        t[f"{modern}_leaves"] = f"leaves_{old}_opaque"
-        t[f"{modern}_trapdoor"] = "trapdoor"
-    for modern, old in DOORS.items():
-        t[f"{modern}_door"] = f"door_{old}_lower"
-    for c in COLORS:
-        old = OLD_COLOR.get(c, c)
-        t[f"{c}_wool"] = f"wool_colored_{old}"
-        t[f"{c}_terracotta"] = f"hardened_clay_stained_{old}"
-        t[f"{c}_stained_glass"] = f"glass_{old}"
-        t[f"{c}_stained_glass_pane"] = f"glass_{old}"
-    return {k: (v if isinstance(v, tuple) else (v, v, v)) for k, v in t.items()}
+# Blocks whose textured faces are not derivable from the file names.
+OVERRIDES = {
+    "bookshelf": ("oak_planks", "bookshelf", "oak_planks"),
+    "crafting_table": ("crafting_table_top", "crafting_table_side", "oak_planks"),
+    "grass_block": ("grass_block_top", "grass_block_side", "dirt"),
+    "podzol": ("podzol_top", "podzol_side", "dirt"),
+    "mycelium": ("mycelium_top", "mycelium_side", "dirt"),
+    "grass_path": ("grass_path_top", "grass_path_side", "dirt"),
+    "dirt_path": ("dirt_path_top", "dirt_path_side", "dirt"),
+    "farmland": ("farmland", "dirt", "dirt"),
+    "glass_pane": ("glass",) * 3,
+    "snow_block": ("snow",) * 3,
+    "wall_torch": ("torch",) * 3,
+    "water": ("water_still",) * 3,
+    "lava": ("lava_still",) * 3,
+}
 
 
-def luminance_tint(img: Image.Image, target: tuple) -> Image.Image:
-    """Recolor a saturated tile to `target`, keeping its light/dark pattern (mean luminance = target)."""
+def tint(img: Image.Image, target: tuple) -> Image.Image:
+    """Recolor to `target` keeping the light/dark pattern (the tile's mean luminance becomes `target`)."""
     img = img.convert("RGBA")
-    lum = [0.299 * r + 0.587 * g + 0.114 * b for r, g, b, a in img.getdata() if a]
+    px = list(img.getdata())
+    lum = [0.299 * r + 0.587 * g + 0.114 * b for r, g, b, a in px if a]
     mean = (sum(lum) / len(lum)) or 1
-    out = []
-    for r, g, b, a in img.getdata():
-        k = (0.299 * r + 0.587 * g + 0.114 * b) / mean
-        out.append(tuple(min(255, int(c * k)) for c in target) + (a,))
+    out = [tuple(min(255, int(c * (0.299 * r + 0.587 * g + 0.114 * b) / mean)) for c in target) + (a,)
+           for r, g, b, a in px]
     res = Image.new("RGBA", img.size)
     res.putdata(out)
     return res
 
 
-def load_tiles(src: Path, names: set) -> dict:
-    tiles = {}
-    for n in sorted(names):
-        f = src / "textures" / "blocks" / f"{n}.png"
-        if f.exists():
-            tiles[n] = Image.open(f).convert("RGBA")
-    # Biome-tinted blocks: the source tiles are saturated green / gray overlay.
-    if "grass_top" in tiles:
-        tiles["grass_top"] = luminance_tint(tiles["grass_top"], GRASS)
-    if "grass_side" in tiles:
-        base = tiles["grass_side"].copy()
-        overlay = src / "textures" / "blocks" / "grass_side_overlay.png"
-        if overlay.exists():
-            ov = Image.open(overlay).convert("RGBA")
-            base.alpha_composite(luminance_tint(ov, GRASS))
-        tiles["grass_side"] = base
-    for n in list(tiles):
-        if n.startswith("leaves_"):
-            tiles[n] = luminance_tint(tiles[n], FOLIAGE)
-    return tiles
+def derive_blocks(stems: set) -> dict:
+    """block name -> (top, side, bottom) texture stems, from the pack's file names."""
+    bases = {FACE_SUFFIX.sub("", s) for s in stems} | stems
+    blocks = {}
+    for n in sorted(bases):
+        top = next((c for c in (f"{n}_top", f"{n}_end", n) if c in stems), None)
+        side = next((c for c in (f"{n}_side", n) if c in stems), None)
+        bottom = next((c for c in (f"{n}_bottom", f"{n}_end", top) if c in stems), None)
+        if n.endswith("_door") and f"{n}_bottom" in stems:
+            top = side = bottom = f"{n}_bottom"
+        face = top or side or bottom
+        if face:
+            blocks[n] = (top or face, side or face, bottom or face)
+    for w in WOODS:  # bark on every face
+        for pre in ("", "stripped_"):
+            log = f"{pre}{w}_log"
+            if log in stems:
+                blocks[f"{pre}{w}_wood"] = (log, log, log)
+    for n, faces in OVERRIDES.items():
+        if all(f in stems for f in faces):
+            blocks[n] = faces
+    for c in [s[:-len("_stained_glass")] for s in stems if s.endswith("_stained_glass")]:
+        blocks[f"{c}_stained_glass_pane"] = (f"{c}_stained_glass",) * 3
+    return {n: f for n, f in blocks.items() if not SKIP.search(n)}
+
+
+def load_tile(src: Path, stem: str) -> Image.Image:
+    img = Image.open(src / f"{stem}.png").convert("RGBA")
+    w, h = img.size
+    img = img.crop((0, 0, w, w))  # animated strips: first frame
+    if w != TILE:
+        img = img.resize((TILE, TILE), Image.NEAREST)
+    return img
 
 
 def main() -> None:
-    src = Path(sys.argv[1])
+    pack = Path(sys.argv[1])
     out = Path(sys.argv[2] if len(sys.argv) > 2 else "textures")
-    blocks = table()
-    needed = {n for faces in blocks.values() for n in faces}
-    tiles = load_tiles(src, needed)
-    missing = sorted(needed - set(tiles))
-    if missing:
-        print("missing tiles (their blocks fall back to flat color):", ", ".join(missing))
+    src = pack / "assets" / "minecraft" / "textures" / "block"
+    stems = {f.stem for f in src.glob("*.png")}
+    blocks = derive_blocks(stems)
+    needed = {t for faces in blocks.values() for t in faces}
+
+    tiles = {s: load_tile(src, s) for s in sorted(needed)}
+    # Biome-tinted tiles ship gray: recolor them like the game does.
+    for s in tiles:
+        if s == "grass_block_top":
+            tiles[s] = tint(tiles[s], GRASS)
+        elif s.endswith("_leaves"):
+            tiles[s] = tint(tiles[s], FOLIAGE.get(s.removesuffix("_leaves"), FOLIAGE_DEFAULT))
+        elif s == "water_still":
+            tiles[s] = tint(tiles[s], WATER)
+    if "grass_block_side" in tiles and (src / "grass_block_side_overlay.png").exists():
+        base = tiles["grass_block_side"].copy()
+        base.alpha_composite(tint(load_tile(src, "grass_block_side_overlay"), GRASS))
+        tiles["grass_block_side"] = base
+
     order = sorted(tiles)
     index = {n: i for i, n in enumerate(order)}
     cols = 16
@@ -144,12 +122,12 @@ def main() -> None:
         atlas.paste(tiles[n], ((i % cols) * TILE, (i // cols) * TILE))
     out.mkdir(parents=True, exist_ok=True)
     atlas.save(out / "atlas.png", optimize=True)
-    usable = {name: [index[f] for f in faces] for name, faces in blocks.items()
-              if all(f in index for f in faces)}
     (out / "atlas.json").write_text(
-        json.dumps({"tile": TILE, "cols": cols, "rows": rows, "blocks": usable}, separators=(",", ":")),
+        json.dumps({"tile": TILE, "cols": cols, "rows": rows,
+                    "blocks": {n: [index[f] for f in faces] for n, faces in blocks.items()}},
+                   separators=(",", ":")),
         encoding="utf-8")
-    print(f"{len(order)} tiles, {len(usable)} block names -> {out}")
+    print(f"{len(order)} tiles, {len(blocks)} block names -> {out}")
 
 
 if __name__ == "__main__":
