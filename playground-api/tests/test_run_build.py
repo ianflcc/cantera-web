@@ -9,7 +9,11 @@ w.box((0, 0, 0), (6, 0, 6), "grass_block")
 w.box((1, 1, 1), (5, 8, 5), "stone_bricks", hollow=True)
 w.sphere((3, 10, 3), 3, "oak_planks")
 """
-FILES = {"iso.png", "side.png", "top.png", "build.schem", "build.litematic", "build.py"}
+FILES = {"iso.png", "build.schem", "build.litematic", "build.py"}
+BIG = """import cantera as c
+w = c.World()
+w.box((0, 0, 0), (60, 60, 60), "stone", hollow=True)
+"""
 
 
 def test_builds_tower_and_writes_all_files(tmp_path):
@@ -71,3 +75,26 @@ def test_materials_are_grouped_by_block_name_without_states(tmp_path):
     r = run_build(code, tmp_path)
     assert dict(r.materials) == {"oak_stairs": 2, "stone": 1}
     assert r.materials[0][0] == "oak_stairs"
+
+
+def test_build_result_has_shell(tmp_path):
+    r = run_build(TOWER, tmp_path)
+    assert r.shell["too_large"] is False
+    assert r.shell["total"] == len(r.shell["blocks"])
+    assert "stone_bricks" in r.shell["palette"]
+    assert not (tmp_path / "shell.json").exists()
+
+
+def test_big_build_is_not_drawn(tmp_path):
+    r = run_build(BIG, tmp_path)
+    assert r.shell["too_large"] is True and r.shell["total"] > 20_000
+    assert "blocks" not in r.shell
+    assert "iso.png" not in r.files and not (tmp_path / "iso.png").exists()
+    assert {"build.schem", "build.litematic", "build.py"} <= set(r.files)
+
+
+def test_big_build_removes_previous_render(tmp_path):
+    run_build(TOWER, tmp_path)
+    assert (tmp_path / "iso.png").exists()
+    run_build(BIG, tmp_path)
+    assert not (tmp_path / "iso.png").exists()

@@ -41,7 +41,9 @@ def test_chat_happy_path_returns_renders_stats_files(tmp_path):
     assert d["reply"] == "Hecho." and d["code"] == GOOD and d["session_id"]
     assert d["stats"]["dims"] == [3, 3, 3] and d["stats"]["blocks"] == 27
     assert d["stats"]["materials"] == [["stone", 27]]
-    assert set(d["renders"]) == {"iso", "side", "top"} and set(d["files"]) == {"schem", "litematic", "py"}
+    assert set(d["renders"]) == {"iso"} and set(d["files"]) == {"schem", "litematic", "py"}
+    assert d["shell"]["palette"] == ["stone"] and d["shell"]["too_large"] is False
+    assert c.get(d["renders"]["iso"].replace("iso.png", "side.png")).status_code == 404
     png = c.get(d["renders"]["iso"])
     assert png.status_code == 200 and png.headers["content-type"] == "image/png"
     dl = c.get(d["files"]["schem"])
@@ -167,3 +169,21 @@ def test_full_queue_is_503_and_skips_llm(tmp_path):
     release.set()
     first.join(); second.join()
     assert len(calls) == 2
+
+
+def test_big_build_returns_no_render(tmp_path):
+    big = """import cantera as c
+w = c.World()
+w.box((0,0,0),(60,60,60),"stone",hollow=True)"""
+    d = chat(client(Fake(big), tmp_path)).json()
+    assert d["renders"] == {} and d["shell"]["too_large"] is True
+    assert set(d["files"]) == {"schem", "litematic", "py"}
+
+
+def test_chat_response_is_gzipped(tmp_path):
+    mid = """import cantera as c
+w = c.World()
+w.box((0,0,0),(30,30,30),"stone",hollow=True)"""
+    r = chat(client(Fake(mid), tmp_path), headers={"Accept-Encoding": "gzip"})
+    assert r.headers["content-encoding"] == "gzip"
+    assert r.json()["shell"]["total"] > 1000

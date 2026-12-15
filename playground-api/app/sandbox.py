@@ -73,7 +73,8 @@ from pathlib import Path
 
 TIMEOUT_S = 20
 RUNNER = Path(__file__).with_name("runner.py")
-FILE_NAMES = ("iso.png", "side.png", "top.png", "build.schem", "build.litematic", "build.py")
+FILE_NAMES = ("iso.png", "build.schem", "build.litematic", "build.py")
+OPTIONAL = {"iso.png"}  # not drawn when the build is too big for the web viewer
 
 
 class BuildError(Exception):
@@ -87,6 +88,7 @@ class BuildResult:
     materials: list[tuple[str, int]]
     issues: list[str]
     files: dict[str, Path]
+    shell: dict
 
 
 def _child_env() -> dict[str, str]:
@@ -121,12 +123,17 @@ def run_build(code: str, out_dir: Path, *, _validate: bool = True) -> BuildResul
             raise BuildError("\n".join(reason[-5:])[:1500] or "The build crashed")
 
         data = json.loads((work / "result.json").read_text(encoding="utf-8"))
+        shell = json.loads((work / "shell.json").read_text(encoding="utf-8"))
+        names = [n for n in FILE_NAMES if n not in OPTIONAL or (work / n).exists()]
         for name in FILE_NAMES:
-            os.replace(work / name, out_dir / name)
+            if name in names:
+                os.replace(work / name, out_dir / name)
+            else:
+                (out_dir / name).unlink(missing_ok=True)
         return BuildResult(
             dims=tuple(data["dims"]), blocks=data["blocks"],
             materials=[tuple(m) for m in data["materials"]], issues=data["issues"],
-            files={n: out_dir / n for n in FILE_NAMES},
+            files={n: out_dir / n for n in names}, shell=shell,
         )
     finally:
         shutil.rmtree(work, ignore_errors=True)

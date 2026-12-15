@@ -7,6 +7,7 @@ from typing import Callable, Optional
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
@@ -17,7 +18,7 @@ from app.sandbox import BuildError
 from app.sessions import SessionStore
 
 MAX_MESSAGE_CHARS = 2000
-RENDERS = {"iso": "iso.png", "side": "side.png", "top": "top.png"}
+RENDERS = {"iso": "iso.png"}
 EXPORTS = {"schem": "build.schem", "litematic": "build.litematic", "py": "build.py"}
 KNOWN_FILES = {**{v: "image/png" for v in RENDERS.values()},
                **{v: "application/octet-stream" for v in EXPORTS.values()}}
@@ -47,6 +48,7 @@ def create_app(complete: Optional[Callable] = None, now: Callable[[], float] = t
 
     app = FastAPI(title="cantera playground")
     app.state.store = store
+    app.add_middleware(GZipMiddleware, minimum_size=500)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["https://cantera.cc"],
@@ -86,7 +88,8 @@ def create_app(complete: Optional[Callable] = None, now: Callable[[], float] = t
             "session_id": session.id,
             "reply": turn.reply,
             "code": turn.code,
-            "renders": {k: url(session.id, v) for k, v in RENDERS.items()},
+            "renders": {k: url(session.id, v) for k, v in RENDERS.items() if v in b.files},
+            "shell": b.shell,
             "stats": {"dims": list(b.dims), "blocks": b.blocks,
                       "materials": [list(m) for m in b.materials], "issues": b.issues},
             "files": {k: url(session.id, v) for k, v in EXPORTS.items()},
