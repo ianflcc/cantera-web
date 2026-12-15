@@ -83,8 +83,8 @@ async function loadAtlas() {
   try {
     const base = new URL("./textures/", import.meta.url);
     const [meta, texture] = await Promise.all([
-      fetch(new URL("atlas.json", base)).then((r) => r.json()),
-      new THREE.TextureLoader().loadAsync(new URL("atlas.png", base).href),
+      fetch(new URL("atlas.json?v=50d01809", base)).then((r) => r.json()),
+      new THREE.TextureLoader().loadAsync(new URL("atlas.png?v=287f0dcb", base).href),
     ]);
     texture.magFilter = THREE.NearestFilter;
     texture.minFilter = THREE.NearestFilter;

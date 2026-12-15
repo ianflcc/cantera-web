@@ -15,11 +15,12 @@ def bust(target, names):
     p = ROOT / target
     raw = p.read_bytes().decode("utf-8")
     for n in names:
-        if ROOT.joinpath(n).exists():
-            raw = re.sub(rf"({re.escape(n)}\?v=)[0-9a-f]{{8}}", rf"\g<1>{h(n)}", raw)
+        file, label = n if isinstance(n, tuple) else (n, n)
+        if ROOT.joinpath(file).exists():
+            raw = re.sub(rf"({re.escape(label)}\?v=)[0-9a-f]{{8}}", rf"\g<1>{h(file)}", raw)
     p.write_bytes(raw.encode("utf-8"))
 
 
-bust("viewer.js", ["shapes.js", "packs.js"])
+bust("viewer.js", ["shapes.js", "packs.js", ("textures/atlas.png", "atlas.png"), ("textures/atlas.json", "atlas.json")])
 bust("playground.js", ["viewer.js", "packs.js"])
 bust("playground.html", ["playground.js", "styles.css"])

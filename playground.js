@@ -107,7 +107,7 @@
   async function getViewer() {
     if (viewer || viewerFailed) return viewer;
     try {
-      const mod = await import("./viewer.js?v=47ea0e1b");
+      const mod = await import("./viewer.js?v=9e936e74");
       viewer = await mod.createViewer($("pg-canvas"), togglePick);
       restoreSavedPack();
     } catch (e) {
