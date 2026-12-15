@@ -1,6 +1,6 @@
 # Playground: formas reales y texturas propias del visitante
 
-Fecha: 2026-12-14 · Estado: pendiente de revisión · Continúa `2026-12-14-playground-viewer-design.md`
+Fecha: 2026-12-14 · Estado: implementado (falta desplegar) · Continúa `2026-12-14-playground-viewer-design.md`
 
 ## Objetivo
 Que el visor 3D se entienda mejor:

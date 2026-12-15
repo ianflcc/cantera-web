@@ -18,8 +18,9 @@ test("slab bottom/top/double", () => {
   assert.equal(shapeBoxes("stone_slab[type=double]"), null);
 });
 
-test("slab without states is bottom", () => {
-  assert.deepEqual(shapeBoxes("stone_slab"), [{ min: [0, 0, 0], max: [1, 0.5, 1] }]);
+test("keys without states (an older server) stay full cubes", () => {
+  assert.equal(shapeBoxes("stone_slab"), null);
+  assert.equal(shapeBoxes("oak_stairs"), null);
 });
 
 test("stairs straight: high half sits on the facing side", () => {

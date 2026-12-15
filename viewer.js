@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { parseKey, shapeBoxes } from "./shapes.js?v=afd96ffe";
+import { parseKey, shapeBoxes } from "./shapes.js?v=ef9fe36d";
 
 // First keyword found in the block name wins, so put specific words before generic ones.
 const COLORS = [

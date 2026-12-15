@@ -107,7 +107,7 @@
   async function getViewer() {
     if (viewer || viewerFailed) return viewer;
     try {
-      const mod = await import("./viewer.js?v=99a4ced3");
+      const mod = await import("./viewer.js?v=47ea0e1b");
       viewer = await mod.createViewer($("pg-canvas"), togglePick);
       restoreSavedPack();
     } catch (e) {
@@ -117,7 +117,6 @@
   }
 
   // "Use my textures": the file is read and unzipped in this browser only; the bytes are kept in IndexedDB.
-  let customPack = false;
   const packMsg = (text) => { $("pg-pack-msg").hidden = !text; $("pg-pack-msg").textContent = text || ""; };
   const packDb = (mode, run) => new Promise((resolve) => {
     try {
@@ -133,7 +132,6 @@
   });
 
   function showPackState(custom) {
-    customPack = custom;
     $("pg-pack-reset").hidden = !custom;
     $("pg-credit").hidden = custom;
   }

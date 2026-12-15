@@ -49,6 +49,7 @@ function stairs({ facing = "north", half = "bottom", shape = "straight" }) {
 }
 
 export function shapeBoxes(key) {
+  if (!key.includes("[")) return null; // no states: an older server, keep the cube
   const { name, states } = parseKey(key);
   if (name.endsWith("_slab")) return slab(states.type);
   if (name.endsWith("_stairs")) return stairs(states);
