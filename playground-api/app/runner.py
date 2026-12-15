@@ -11,7 +11,7 @@ import traceback
 from pathlib import Path
 
 MAX_BLOCKS = 1_000_000
-VIEWS = ("iso", "side", "top")
+SHELL_CAP = 20_000  # the web viewer is for small builds
 RENDER_SIZE = (640, 480)
 
 
@@ -56,13 +56,33 @@ def run_script(code: str, filename: str):
     return w
 
 
+def base_name(name: str) -> str:
+    return name.removeprefix("minecraft:").split("[")[0]
+
+
 def grouped_materials(w) -> list:
     """Block counts by name: stairs facing north and east are both `oak_stairs`."""
     counts: dict = {}
     for name, k in w.materials():
-        base = name.removeprefix("minecraft:").split("[")[0]
+        base = base_name(name)
         counts[base] = counts.get(base, 0) + k
     return sorted(counts.items(), key=lambda m: -m[1])
+
+
+def shell_data(w, cap: int = SHELL_CAP) -> dict:
+    """Blocks that touch air, for the browser viewer. `w.exposed()` yields only
+    (N, 3) coordinates, so names come from `w.get`. Past `cap` the build is not
+    drawn at all: `{"too_large": True, "total": N}`."""
+    coords = w.exposed()
+    total = len(coords)
+    if total > cap:
+        return {"too_large": True, "total": total}
+    palette: dict = {}
+    blocks = []
+    for x, y, z in coords.tolist():
+        i = palette.setdefault(base_name(str(w.get((x, y, z)))), len(palette))
+        blocks.append([x, y, z, i])
+    return {"palette": list(palette), "blocks": blocks, "total": total, "too_large": False}
 
 
 def main() -> None:
@@ -80,8 +100,10 @@ def main() -> None:
 
     size = stats.bounds.size
     issues = [str(i) for i in w.check().issues]
-    for view in VIEWS:
-        w.render(str(out_dir / f"{view}.png"), view=view, size=RENDER_SIZE)
+    shell = shell_data(w)
+    if not shell["too_large"]:
+        w.render(str(out_dir / "iso.png"), view="iso", size=RENDER_SIZE)
+    (out_dir / "shell.json").write_text(json.dumps(shell), encoding="utf-8")
     w.save(str(out_dir / "build.schem"))
     w.save(str(out_dir / "build.litematic"))
     if code_file.resolve() != (out_dir / "build.py").resolve():
