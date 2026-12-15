@@ -117,7 +117,10 @@ def run_build(code: str, out_dir: Path, *, _validate: bool = True) -> BuildResul
                 capture_output=True, text=True,
             )
         except subprocess.TimeoutExpired:
-            raise BuildError(f"The script took longer than {TIMEOUT_S} seconds and was stopped") from None
+            raise BuildError(
+                f"The script took longer than {TIMEOUT_S} seconds and was stopped: "
+                "the build is too big for the playground, make it much smaller"
+            ) from None
         if proc.returncode != 0:
             reason = (proc.stderr or "").strip().splitlines()
             raise BuildError("\n".join(reason[-5:])[:1500] or "The build crashed")

@@ -19,6 +19,7 @@
       issues: (n) => `${n} thing(s) flagged by check()`,
       copied: "Copied!",
       buildFail: "I couldn't build that: ",
+      tooBig: "That is too big for the playground, which is for small builds (about 64 blocks per side). Ask for a smaller or scaled-down version.",
       limit: "You reached today's message limit. Come back tomorrow.",
       unavailable: "The agent is not available right now, try again in a moment.",
       network: "Could not reach the server. Check your connection and try again.",
@@ -38,6 +39,7 @@
       issues: (n) => `${n} cosa(s) marcadas por check()`,
       copied: "¡Copiado!",
       buildFail: "No pude construir eso: ",
+      tooBig: "Eso es demasiado grande para el playground, que es para construcciones pequeñas (unos 64 bloques por lado). Pide una versión más pequeña o a escala.",
       limit: "Llegaste al límite de mensajes de hoy. Vuelve mañana.",
       unavailable: "El agente no está disponible, intenta en un momento.",
       network: "No pude conectar con el servidor. Revisa tu conexión e intenta de nuevo.",
@@ -194,7 +196,10 @@
     if (res.status === 429) return t().limit;
     if (res.status === 503) return t().unavailable;
     if (res.status === 422) {
-      try { return t().buildFail + (await res.json()).detail; } catch (e) { return t().generic; }
+      try {
+        const detail = (await res.json()).detail;
+        return /too big|too large/i.test(detail) ? t().tooBig : t().buildFail + detail;
+      } catch (e) { return t().generic; }
     }
     return t().generic;
   }

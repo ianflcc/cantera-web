@@ -105,3 +105,8 @@ def test_openrouter_errors_become_llm_unavailable():
     complete = openrouter_complete("k", "m", transport=httpx.MockTransport(lambda r: httpx.Response(429, text="rate")))
     with pytest.raises(LLMUnavailable):
         complete("s", [{"role": "user", "content": "x"}])
+
+
+def test_rules_tell_the_model_to_keep_builds_small():
+    from app.agent import RULES
+    assert "64 blocks per side" in RULES and "shrink" in RULES

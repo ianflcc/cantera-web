@@ -25,7 +25,10 @@ structure in natural language and you build it with cantera.
 - The script must start with `import cantera as c`, create the world as `w = c.World()`
   and build everything on `w`. Do NOT call w.save or w.render: the playground does it.
 - Allowed imports: cantera, math, random, numpy. No files, network, open, exec or eval.
-- Keep the build under 1,000,000 blocks and aim for a size that reads well in a picture.
+- The playground is for SMALL builds: at most about 64 blocks per side, and the script
+  must run in a few seconds. Never build terrain or cities of hundreds or thousands of
+  blocks. If the user asks for something bigger (a 2000x2000 city), shrink it to a small
+  scale model that fits, and say so in your reply.
 - When the user asks to change the current build, return the FULL updated script (not a diff).
   The current script is provided with each request.
 """

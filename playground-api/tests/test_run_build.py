@@ -52,7 +52,7 @@ def test_size_cap_raises_build_error(tmp_path):
 
 def test_timeout_kills_infinite_loop(tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "TIMEOUT_S", 3)
-    with pytest.raises(BuildError, match="3"):
+    with pytest.raises(BuildError, match=r"3 seconds.*too big for the playground"):
         run_build("import cantera as c\nw = c.World()\nwhile True:\n    pass", tmp_path)
 
 
