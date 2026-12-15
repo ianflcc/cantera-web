@@ -1,6 +1,6 @@
 // Playground: chat with the build agent, preview renders, download files.
 (() => {
-  const API = (window.PLAYGROUND_API || "http://localhost:8000").replace(/\/$/, "");
+  const API = (window.PLAYGROUND_API || "https://cantera-playground.onrender.com").replace(/\/$/, "");
   const COLD_START_MS = 5000;
   const REQUEST_TIMEOUT_MS = 360000;
 
